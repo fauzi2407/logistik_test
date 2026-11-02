@@ -86,6 +86,11 @@
                     @endif
                 </a>
 
+                <a href="{{ route('manual.index') }}" class="flex items-center space-x-3 px-3.5 py-3 rounded-xl font-bold text-xs transition {{ request()->routeIs('manual.*') ? $t['bg'] . ' text-white shadow-md' : 'text-slate-400 hover:bg-slate-800 hover:text-white' }}">
+                    <i class="fa-solid fa-book-open text-base text-amber-400"></i>
+                    <span>Buku Manual Penggunaan</span>
+                </a>
+
                 <div class="pt-4">
                     <a href="{{ route('tracking.index') }}" target="_blank" class="flex items-center space-x-3 px-3.5 py-3 rounded-xl font-bold text-xs text-indigo-400 bg-indigo-950/50 hover:bg-indigo-900/50 border border-indigo-800/40 transition">
                         <i class="fa-solid fa-magnifying-glass-location text-base"></i>
@@ -135,6 +140,11 @@
                         <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-500 text-white animate-pulse">{{ $customerUnread > 99 ? '99+' : $customerUnread }}</span>
                     @endif
                 </a>
+
+                <a href="{{ route('manual.index') }}" class="flex items-center space-x-3 px-3.5 py-2.5 rounded-xl font-bold text-xs transition {{ request()->routeIs('manual.*') ? $t['bg'] . ' text-white shadow-md' : 'text-slate-400 hover:bg-slate-800 hover:text-white' }}">
+                    <i class="fa-solid fa-book-open text-sm text-amber-400"></i>
+                    <span>Buku Manual Penggunaan</span>
+                </a>
             @else
                 <div class="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider px-3 mb-2">Utama & Analitik</div>
                 
@@ -158,6 +168,13 @@
                 <a href="{{ route('reports.index') }}" class="flex items-center space-x-3 px-3.5 py-2.5 rounded-xl font-bold text-xs transition {{ request()->routeIs('reports.*') ? $t['bg'] . ' text-white shadow-md' : 'text-slate-400 hover:bg-slate-800 hover:text-white' }}">
                     <i class="fa-solid fa-file-invoice text-sm"></i>
                     <span>Laporan Keputusan SLA</span>
+                </a>
+                @endif
+
+                @if(Auth::user()->hasPermission('manual.index', 'view'))
+                <a href="{{ route('manual.index') }}" class="flex items-center space-x-3 px-3.5 py-2.5 rounded-xl font-bold text-xs transition {{ request()->routeIs('manual.*') ? $t['bg'] . ' text-white shadow-md' : 'text-slate-400 hover:bg-slate-800 hover:text-white' }}">
+                    <i class="fa-solid fa-book-open text-sm text-amber-400"></i>
+                    <span>Buku Manual Penggunaan</span>
                 </a>
                 @endif
 
@@ -481,6 +498,10 @@
                         </div>
                     </div>
                 </div>
+
+                <a href="{{ route('manual.index') }}" class="p-2 rounded-xl {{ request()->routeIs('manual.*') ? 'bg-amber-100 text-amber-800 border border-amber-300' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }} transition text-xs font-bold hidden sm:inline-flex items-center" title="Buku Manual Penggunaan Aplikasi">
+                    <i class="fa-solid fa-book-open mr-1.5 text-amber-600"></i> Buku Manual
+                </a>
 
                 @if(Auth::user()->role !== 'courier')
                     <a href="{{ route('settings.index') }}" class="p-2 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition text-xs font-bold hidden sm:inline-flex items-center">

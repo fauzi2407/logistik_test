@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 330" width="100%" height="100%">
+  <defs>
+    <filter id="cardShd34" x="-5%" y="-5%" width="110%" height="115%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#0f172a" flood-opacity="0.08"/>
+    </filter>
+    <filter id="badgeShd34" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#000000" flood-opacity="0.28"/>
+    </filter>
+  </defs>
+
+  <!-- Outer Frame -->
+  <rect x="2" y="2" width="796" height="326" rx="16" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+
+  <!-- Browser Top Bar -->
+  <path d="M 2 18 Q 2 2 18 2 L 782 2 Q 798 2 798 18 L 798 38 L 2 38 Z" fill="#0f172a"/>
+  <circle cx="22" cy="20" r="5.5" fill="#f43f5e"/>
+  <circle cx="40" cy="20" r="5.5" fill="#f59e0b"/>
+  <circle cx="58" cy="20" r="5.5" fill="#10b981"/>
+  <rect x="85" y="9" width="440" height="22" rx="6" fill="#1e293b"/>
+  <text x="100" y="24" font-family="monospace" font-size="11" font-weight="bold" fill="#94a3b8">https://logistik.localhost/track &amp; /tariffs/calculate</text>
+  <rect x="610" y="9" width="172" height="22" rx="6" fill="#4f46e5"/>
+  <text x="696" y="24" text-anchor="middle" font-family="sans-serif" font-size="9.5" font-weight="bold" fill="#ffffff">PORTAL PUBLIK TANPA LOGIN</text>
+
+  <!-- Mini Left Sidebar -->
+  <rect x="2" y="38" width="68" height="288" fill="#0f172a"/>
+  <rect x="14" y="52" width="44" height="26" rx="6" fill="#4f46e5"/>
+  <rect x="14" y="88" width="44" height="10" rx="4" fill="#334155"/>
+  <rect x="14" y="106" width="44" height="10" rx="4" fill="#334155"/>
+  <rect x="14" y="124" width="44" height="10" rx="4" fill="#334155"/>
+  <rect x="14" y="142" width="44" height="10" rx="4" fill="#334155"/>
+  <rect x="14" y="160" width="44" height="10" rx="4" fill="#334155"/>
+
+  <!-- Page Header Bar -->
+  <rect x="84" y="48" width="698" height="36" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+  <text x="100" y="70" font-family="sans-serif" font-size="13" font-weight="800" fill="#0f172a">Ilustrasi Menu #34: Portal Lacak Resi Publik &amp; Kalkulator Ongkir</text>  <rect x="84" y="92" width="698" height="44" rx="10" fill="#ffffff" stroke="#4f46e5" stroke-width="2" filter="url(#cardShd34)"/>
+  <text x="105" y="119" font-family="monospace" font-size="12" font-weight="bold" fill="#0f172a">Nomor Resi: AWB-20261103-001</text>
+  <rect x="625" y="99" width="145" height="30" rx="8" fill="#4f46e5"/>
+  <text x="697" y="119" text-anchor="middle" font-family="sans-serif" font-size="10.5" font-weight="bold" fill="#ffffff">LACAK PAKET</text>
+
+  <rect x="84" y="148" width="410" height="162" rx="12" fill="#ffffff" stroke="#e2e8f0" filter="url(#cardShd34)"/>
+  <text x="102" y="172" font-family="sans-serif" font-size="10.5" font-weight="800" fill="#0f172a">RIWAYAT PELACAKAN (TRACKING TIMELINE)</text>
+  <circle cx="112" cy="196" r="6" fill="#10b981"/>
+  <line x1="112" y1="202" x2="112" y2="275" stroke="#cbd5e1" stroke-width="2"/>
+  <text x="128" y="200" font-family="sans-serif" font-size="10" font-weight="bold" fill="#059669">DELIVERED • Diterima oleh Hendra (Bandung)</text>
+  <circle cx="112" cy="236" r="6" fill="#3b82f6"/>
+  <text x="128" y="240" font-family="sans-serif" font-size="10" fill="#334155">OUT FOR DELIVERY • Dibawa Kurir Budi Santoso</text>
+  <circle cx="112" cy="276" r="6" fill="#94a3b8"/>
+  <text x="128" y="280" font-family="sans-serif" font-size="10" fill="#64748b">IN TRANSIT • Diberangkatkan dari Hub Jakarta</text>
+
+  <rect x="508" y="148" width="274" height="162" rx="12" fill="#ffffff" stroke="#e2e8f0" filter="url(#cardShd34)"/>
+  <text x="524" y="172" font-family="sans-serif" font-size="10.5" font-weight="800" fill="#0f172a">KALKULATOR CEK ONGKIR</text>
+  <rect x="524" y="184" width="242" height="28" rx="6" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="534" y="202" font-family="sans-serif" font-size="9.5" fill="#334155">Jakarta Selatan -&gt; Bandung (10 Kg)</text>
+  <rect x="524" y="222" width="242" height="72" rx="8" fill="#eef2ff" stroke="#c7d2fe"/>
+  <text x="536" y="245" font-family="sans-serif" font-size="10" font-weight="bold" fill="#3730a3">• REGULER : Rp 85.000 (2-3 Hari)</text>
+  <text x="536" y="268" font-family="sans-serif" font-size="10" font-weight="bold" fill="#059669">• EXPRESS : Rp 150.000 (1 Hari)</text>  <g filter="url(#badgeShd34)">
+    <rect x="350" y="92" width="296" height="26" rx="13" fill="#0f172a" stroke="#fbbf24" stroke-width="1.8"/>
+    <circle cx="363" cy="105" r="10" fill="#f59e0b"/>
+    <text x="363" y="109" text-anchor="middle" font-family="sans-serif" font-size="10.5" font-weight="900" fill="#0f172a">1</text>
+    <text x="378" y="109" font-family="sans-serif" font-size="9.5" font-weight="bold" fill="#ffffff">Masukkan Nomor Resi AWB &amp; Klik Lacak Paket</text>
+  </g>  <g filter="url(#badgeShd34)">
+    <rect x="160" y="212" width="290" height="26" rx="13" fill="#0f172a" stroke="#fbbf24" stroke-width="1.8"/>
+    <circle cx="173" cy="225" r="10" fill="#f59e0b"/>
+    <text x="173" y="229" text-anchor="middle" font-family="sans-serif" font-size="10.5" font-weight="900" fill="#0f172a">2</text>
+    <text x="188" y="229" font-family="sans-serif" font-size="9.5" font-weight="bold" fill="#ffffff">Timeline Riwayat Lokasi Transit Real-Time</text>
+  </g>  <g filter="url(#badgeShd34)">
+    <rect x="495" y="262" width="272" height="26" rx="13" fill="#0f172a" stroke="#fbbf24" stroke-width="1.8"/>
+    <circle cx="508" cy="275" r="10" fill="#f59e0b"/>
+    <text x="508" y="279" text-anchor="middle" font-family="sans-serif" font-size="10.5" font-weight="900" fill="#0f172a">3</text>
+    <text x="523" y="279" font-family="sans-serif" font-size="9.5" font-weight="bold" fill="#ffffff">Cek Bukti Foto POD &amp; Kalkulator Ongkir</text>
+  </g>
+</svg>

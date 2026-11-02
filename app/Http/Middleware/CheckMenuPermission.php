@@ -27,6 +27,7 @@ class CheckMenuPermission
             if ($user->role === 'courier') {
                 $courierAllowedRoutes = [
                     'dashboard',
+                    'manual.index',
                     'shipments.complete-task',
                     'shipments.update-status',
                     'courier-assignments.complete',
@@ -50,6 +51,7 @@ class CheckMenuPermission
             if ($user->role === 'customer') {
                 $customerAllowedRoutes = [
                     'dashboard',
+                    'manual.index',
                     'delivery-orders.create',
                     'delivery-orders.store',
                     'delivery-orders.template-csv',

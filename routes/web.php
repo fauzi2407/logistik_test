@@ -55,6 +55,9 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount'])->name('notifications.unread-count');
     Route::post('/notifications/broadcast', [NotificationController::class, 'broadcast'])->name('notifications.broadcast');
 
+    // Buku Manual Penggunaan Aplikasi (Accessible to all authenticated roles)
+    Route::get('/manual', [\App\Http\Controllers\UserManualController::class, 'index'])->name('manual.index');
+
     Route::middleware(['permission'])->group(function () {
         Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
         Route::get('/reports/export', [ReportController::class, 'export'])->name('reports.export');

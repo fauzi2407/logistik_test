@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 330" width="100%" height="100%">
+  <defs>
+    <filter id="cardShd4" x="-5%" y="-5%" width="110%" height="115%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#0f172a" flood-opacity="0.08"/>
+    </filter>
+    <filter id="badgeShd4" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#000000" flood-opacity="0.28"/>
+    </filter>
+  </defs>
+
+  <!-- Outer Frame -->
+  <rect x="2" y="2" width="796" height="326" rx="16" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+
+  <!-- Browser Top Bar -->
+  <path d="M 2 18 Q 2 2 18 2 L 782 2 Q 798 2 798 18 L 798 38 L 2 38 Z" fill="#0f172a"/>
+  <circle cx="22" cy="20" r="5.5" fill="#f43f5e"/>
+  <circle cx="40" cy="20" r="5.5" fill="#f59e0b"/>
+  <circle cx="58" cy="20" r="5.5" fill="#10b981"/>
+  <rect x="85" y="9" width="440" height="22" rx="6" fill="#1e293b"/>
+  <text x="100" y="24" font-family="monospace" font-size="11" font-weight="bold" fill="#94a3b8">https://logistik.localhost/manual</text>
+  <rect x="610" y="9" width="172" height="22" rx="6" fill="#d97706"/>
+  <text x="696" y="24" text-anchor="middle" font-family="sans-serif" font-size="9.5" font-weight="bold" fill="#ffffff">PANDUAN &amp; DOKUMENTASI</text>
+
+  <!-- Mini Left Sidebar -->
+  <rect x="2" y="38" width="68" height="288" fill="#0f172a"/>
+  <rect x="14" y="52" width="44" height="26" rx="6" fill="#d97706"/>
+  <rect x="14" y="88" width="44" height="10" rx="4" fill="#334155"/>
+  <rect x="14" y="106" width="44" height="10" rx="4" fill="#334155"/>
+  <rect x="14" y="124" width="44" height="10" rx="4" fill="#334155"/>
+  <rect x="14" y="142" width="44" height="10" rx="4" fill="#334155"/>
+  <rect x="14" y="160" width="44" height="10" rx="4" fill="#334155"/>
+
+  <!-- Page Header Bar -->
+  <rect x="84" y="48" width="698" height="36" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+  <text x="100" y="70" font-family="sans-serif" font-size="13" font-weight="800" fill="#0f172a">Ilustrasi Menu #4: Buku Manual Penggunaan</text>  <rect x="84" y="92" width="420" height="32" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="102" y="112" font-family="sans-serif" font-size="10" fill="#64748b">Cari panduan menu (contoh: POS, ePOD, Jurnal, Role)...</text>
+  <rect x="515" y="92" width="267" height="32" rx="8" fill="#0f172a"/>
+  <text x="648" y="112" text-anchor="middle" font-family="sans-serif" font-size="10" font-weight="bold" fill="#ffffff">Filter Kategori Menu (Bab 1 - 8)</text>
+
+  <rect x="84" y="136" width="175" height="174" rx="10" fill="#ffffff" stroke="#e2e8f0"/>
+  <text x="100" y="160" font-family="sans-serif" font-size="10" font-weight="bold" fill="#0f172a">DAFTAR ISI STICKY</text>
+  <rect x="98" y="172" width="146" height="22" rx="5" fill="#eef2ff"/>
+  <text x="108" y="187" font-family="sans-serif" font-size="9.5" font-weight="bold" fill="#4338ca">1. Pengenalan &amp; Role</text>
+  <rect x="98" y="200" width="146" height="22" rx="5" fill="#f8fafc"/>
+  <text x="108" y="215" font-family="sans-serif" font-size="9.5" fill="#475569">2. Alur End-to-End</text>
+  <rect x="98" y="228" width="146" height="22" rx="5" fill="#f8fafc"/>
+  <text x="108" y="243" font-family="sans-serif" font-size="9.5" fill="#475569">3. Panduan 30+ Menu</text>
+
+  <rect x="272" y="136" width="510" height="174" rx="10" fill="#ffffff" stroke="#e2e8f0"/>
+  <text x="292" y="164" font-family="sans-serif" font-size="11" font-weight="800" fill="#0f172a">PANDUAN STEP-BY-STEP + ILUSTRASI VISUAL TIAP MENU</text>
+  <rect x="292" y="178" width="470" height="114" rx="8" fill="#fffbeb" stroke="#fde68a"/>
+  <text x="310" y="205" font-family="sans-serif" font-size="10" font-weight="bold" fill="#92400e">• Dilengkapi langkah penggunaan bernomor (1, 2, 3)</text>
+  <text x="310" y="228" font-family="sans-serif" font-size="10" font-weight="bold" fill="#92400e">• Gambar ilustrasi interaktif (Klik untuk Perbesar)</text>
+  <text x="310" y="251" font-family="sans-serif" font-size="10" font-weight="bold" fill="#92400e">• Tombol Pintasan Buka Menu &amp; Cetak ke PDF</text>  <g filter="url(#badgeShd4)">
+    <rect x="180" y="95" width="253" height="26" rx="13" fill="#0f172a" stroke="#fbbf24" stroke-width="1.8"/>
+    <circle cx="193" cy="108" r="10" fill="#f59e0b"/>
+    <text x="193" y="112" text-anchor="middle" font-family="sans-serif" font-size="10.5" font-weight="900" fill="#0f172a">1</text>
+    <text x="208" y="112" font-family="sans-serif" font-size="9.5" font-weight="bold" fill="#ffffff">Cari Kata Kunci Fitur / Menu Instan</text>
+  </g>  <g filter="url(#badgeShd4)">
+    <rect x="490" y="95" width="241" height="26" rx="13" fill="#0f172a" stroke="#fbbf24" stroke-width="1.8"/>
+    <circle cx="503" cy="108" r="10" fill="#f59e0b"/>
+    <text x="503" y="112" text-anchor="middle" font-family="sans-serif" font-size="10.5" font-weight="900" fill="#0f172a">2</text>
+    <text x="518" y="112" font-family="sans-serif" font-size="9.5" font-weight="bold" fill="#ffffff">Filter Kategori Menu &amp; Daftar Isi</text>
+  </g>  <g filter="url(#badgeShd4)">
+    <rect x="520" y="43" width="191" height="26" rx="13" fill="#0f172a" stroke="#fbbf24" stroke-width="1.8"/>
+    <circle cx="533" cy="56" r="10" fill="#f59e0b"/>
+    <text x="533" y="60" text-anchor="middle" font-family="sans-serif" font-size="10.5" font-weight="900" fill="#0f172a">3</text>
+    <text x="548" y="60" font-family="sans-serif" font-size="9.5" font-weight="bold" fill="#ffffff">Cetak / Simpan PDF Manual</text>
+  </g>
+</svg>

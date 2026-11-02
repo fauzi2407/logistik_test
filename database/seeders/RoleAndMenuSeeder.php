@@ -71,6 +71,7 @@ class RoleAndMenuSeeder extends Seeder
             ['title' => 'Master Tarif & Ongkir', 'route' => 'tariffs.index', 'icon' => 'fa-solid fa-tags', 'sort_order' => 21],
             ['title' => 'Master Wilayah & Kode Pos', 'route' => 'regions.index', 'icon' => 'fa-solid fa-map-location-dot', 'sort_order' => 22],
             ['title' => 'Pengaturan Web & Logo', 'route' => 'settings.index', 'icon' => 'fa-solid fa-gear', 'sort_order' => 23],
+            ['title' => 'Buku Manual Penggunaan', 'route' => 'manual.index', 'icon' => 'fa-solid fa-book-open', 'sort_order' => 24],
         ];
 
         $menus = [];
@@ -94,14 +95,14 @@ class RoleAndMenuSeeder extends Seeder
                         $canDelete = false;
                     }
                 } elseif ($slug === 'courier') {
-                    if (!in_array($route, ['dashboard'])) {
+                    if (!in_array($route, ['dashboard', 'manual.index'])) {
                         $canView = false;
                         $canCreate = false;
                         $canEdit = false;
                         $canDelete = false;
                     }
                 } elseif ($slug === 'customer') {
-                    if (!in_array($route, ['dashboard', 'delivery-orders.index', 'shipments.index', 'invoices.index'])) {
+                    if (!in_array($route, ['dashboard', 'delivery-orders.index', 'shipments.index', 'invoices.index', 'manual.index'])) {
                         $canView = false;
                         $canCreate = false;
                         $canEdit = false;

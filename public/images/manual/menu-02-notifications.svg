@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 330" width="100%" height="100%">
+  <defs>
+    <filter id="cardShd2" x="-5%" y="-5%" width="110%" height="115%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#0f172a" flood-opacity="0.08"/>
+    </filter>
+    <filter id="badgeShd2" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#000000" flood-opacity="0.28"/>
+    </filter>
+  </defs>
+
+  <!-- Outer Frame -->
+  <rect x="2" y="2" width="796" height="326" rx="16" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+
+  <!-- Browser Top Bar -->
+  <path d="M 2 18 Q 2 2 18 2 L 782 2 Q 798 2 798 18 L 798 38 L 2 38 Z" fill="#0f172a"/>
+  <circle cx="22" cy="20" r="5.5" fill="#f43f5e"/>
+  <circle cx="40" cy="20" r="5.5" fill="#f59e0b"/>
+  <circle cx="58" cy="20" r="5.5" fill="#10b981"/>
+  <rect x="85" y="9" width="440" height="22" rx="6" fill="#1e293b"/>
+  <text x="100" y="24" font-family="monospace" font-size="11" font-weight="bold" fill="#94a3b8">https://logistik.localhost/notifications</text>
+  <rect x="610" y="9" width="172" height="22" rx="6" fill="#4f46e5"/>
+  <text x="696" y="24" text-anchor="middle" font-family="sans-serif" font-size="9.5" font-weight="bold" fill="#ffffff">UTAMA &amp; ANALITIK</text>
+
+  <!-- Mini Left Sidebar -->
+  <rect x="2" y="38" width="68" height="288" fill="#0f172a"/>
+  <rect x="14" y="52" width="44" height="26" rx="6" fill="#4f46e5"/>
+  <rect x="14" y="88" width="44" height="10" rx="4" fill="#334155"/>
+  <rect x="14" y="106" width="44" height="10" rx="4" fill="#334155"/>
+  <rect x="14" y="124" width="44" height="10" rx="4" fill="#334155"/>
+  <rect x="14" y="142" width="44" height="10" rx="4" fill="#334155"/>
+  <rect x="14" y="160" width="44" height="10" rx="4" fill="#334155"/>
+
+  <!-- Page Header Bar -->
+  <rect x="84" y="48" width="698" height="36" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+  <text x="100" y="70" font-family="sans-serif" font-size="13" font-weight="800" fill="#0f172a">Ilustrasi Menu #2: Pusat Notifikasi &amp; Broadcast</text>  <rect x="475" y="54" width="140" height="24" rx="6" fill="#f1f5f9" stroke="#cbd5e1"/>
+  <text x="545" y="70" text-anchor="middle" font-family="sans-serif" font-size="10" font-weight="bold" fill="#334155">Tandai Semua Dibaca</text>
+  <rect x="625" y="54" width="145" height="24" rx="6" fill="#4f46e5"/>
+  <text x="697" y="70" text-anchor="middle" font-family="sans-serif" font-size="10" font-weight="bold" fill="#ffffff">Kirim Broadcast</text>
+
+  <rect x="84" y="94" width="120" height="28" rx="8" fill="#4f46e5"/>
+  <text x="144" y="112" text-anchor="middle" font-family="sans-serif" font-size="10" font-weight="bold" fill="#ffffff">Semua (24)</text>
+  <rect x="212" y="94" width="135" height="28" rx="8" fill="#e2e8f0"/>
+  <text x="279" y="112" text-anchor="middle" font-family="sans-serif" font-size="10" font-weight="bold" fill="#475569">Belum Dibaca (5)</text>
+  <rect x="355" y="94" width="135" height="28" rx="8" fill="#e2e8f0"/>
+  <text x="422" y="112" text-anchor="middle" font-family="sans-serif" font-size="10" font-weight="bold" fill="#475569">Sudah Dibaca (19)</text>
+  <rect x="510" y="94" width="272" height="28" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="526" y="112" font-family="sans-serif" font-size="10" fill="#94a3b8">Cari data / kata kunci...</text>  <rect x="84" y="134" width="698" height="54" rx="10" fill="#ffffff" stroke="#e2e8f0" filter="url(#cardShd2)"/>
+  <circle cx="110" cy="161" r="12" fill="#4f46e5" opacity="0.15"/>
+  <text x="134" y="157" font-family="sans-serif" font-size="11" font-weight="bold" fill="#0f172a">Resi AWB-20260901 Terkirim (ePOD)</text>
+  <text x="134" y="174" font-family="sans-serif" font-size="10" fill="#64748b">Kurir: Budi Santoso • Baru saja</text>
+  <rect x="655" y="149" width="110" height="24" rx="12" fill="#e11d48"/>
+  <text x="710" y="165" text-anchor="middle" font-family="sans-serif" font-size="9.5" font-weight="bold" fill="#ffffff">BARU</text>  <rect x="84" y="196" width="698" height="54" rx="10" fill="#ffffff" stroke="#e2e8f0" filter="url(#cardShd2)"/>
+  <circle cx="110" cy="223" r="12" fill="#4f46e5" opacity="0.15"/>
+  <text x="134" y="219" font-family="sans-serif" font-size="11" font-weight="bold" fill="#0f172a">Pengajuan Kasbon Baru Rp 250.000</text>
+  <text x="134" y="236" font-family="sans-serif" font-size="10" fill="#64748b">Menunggu Approval Admin • 10 mnt lalu</text>
+  <rect x="655" y="211" width="110" height="24" rx="12" fill="#e11d48"/>
+  <text x="710" y="227" text-anchor="middle" font-family="sans-serif" font-size="9.5" font-weight="bold" fill="#ffffff">BARU</text>  <rect x="84" y="258" width="698" height="54" rx="10" fill="#ffffff" stroke="#e2e8f0" filter="url(#cardShd2)"/>
+  <circle cx="110" cy="285" r="12" fill="#4f46e5" opacity="0.15"/>
+  <text x="134" y="281" font-family="sans-serif" font-size="11" font-weight="bold" fill="#0f172a">Invoice INV-2026-008 Telah Lunas</text>
+  <text x="134" y="298" font-family="sans-serif" font-size="10" fill="#64748b">PT Indofood Sukses Makmur • 1 jam lalu</text>
+  <rect x="655" y="273" width="110" height="24" rx="12" fill="#64748b"/>
+  <text x="710" y="289" text-anchor="middle" font-family="sans-serif" font-size="9.5" font-weight="bold" fill="#ffffff">DIBACA</text>  <g filter="url(#badgeShd2)">
+    <rect x="180" y="95" width="210" height="26" rx="13" fill="#0f172a" stroke="#fbbf24" stroke-width="1.8"/>
+    <circle cx="193" cy="108" r="10" fill="#f59e0b"/>
+    <text x="193" y="112" text-anchor="middle" font-family="sans-serif" font-size="10.5" font-weight="900" fill="#0f172a">1</text>
+    <text x="208" y="112" font-family="sans-serif" font-size="9.5" font-weight="bold" fill="#ffffff">Filter Tab &amp; Cari Notifikasi</text>
+  </g>  <g filter="url(#badgeShd2)">
+    <rect x="480" y="43" width="228" height="26" rx="13" fill="#0f172a" stroke="#fbbf24" stroke-width="1.8"/>
+    <circle cx="493" cy="56" r="10" fill="#f59e0b"/>
+    <text x="493" y="60" text-anchor="middle" font-family="sans-serif" font-size="10.5" font-weight="900" fill="#0f172a">2</text>
+    <text x="508" y="60" font-family="sans-serif" font-size="9.5" font-weight="bold" fill="#ffffff">Tandai Dibaca / Kirim Broadcast</text>
+  </g>  <g filter="url(#badgeShd2)">
+    <rect x="420" y="169" width="210" height="26" rx="13" fill="#0f172a" stroke="#fbbf24" stroke-width="1.8"/>
+    <circle cx="433" cy="182" r="10" fill="#f59e0b"/>
+    <text x="433" y="186" text-anchor="middle" font-family="sans-serif" font-size="10.5" font-weight="900" fill="#0f172a">3</text>
+    <text x="448" y="186" font-family="sans-serif" font-size="9.5" font-weight="bold" fill="#ffffff">Klik Baris untuk Buka Detail</text>
+  </g>
+</svg>
