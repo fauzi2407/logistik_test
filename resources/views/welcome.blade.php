@@ -70,8 +70,8 @@
     <div class="bg-slate-950 text-slate-300 text-xs py-2.5 px-4 border-b border-slate-800">
         <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-2">
             <div class="flex flex-wrap items-center justify-center md:justify-start gap-x-5 gap-y-1">
-                <a href="tel:089634072621" class="hover:text-orange-400 transition flex items-center">
-                    <i class="fa-solid fa-phone text-orange-500 mr-1.5"></i> 089634072621 / 081316600119
+                <a href="tel:{{ $companyPhoneTel }}" class="hover:text-orange-400 transition flex items-center">
+                    <i class="fa-solid fa-phone text-orange-500 mr-1.5"></i> {{ $companyPhone }}
                 </a>
                 <a href="mailto:admin@antaranwargaekspress.com" class="hover:text-orange-400 transition flex items-center">
                     <i class="fa-solid fa-envelope text-orange-500 mr-1.5"></i> admin@antaranwargaekspress.com
@@ -473,7 +473,7 @@
                                 <i class="fa-solid fa-rotate-left mr-1.5"></i> Lacak Resi Lain
                             </button>
                         </div>
-                        <a href="https://wa.me/6289634072621?text=Halo%20CS%20AWX,%20saya%20ingin%20menanyakan%20status%20resi%20{{ $searchedShipment->tracking_number }}" target="_blank" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs uppercase tracking-wider shadow-lg shadow-emerald-900/40 transition flex items-center">
+                        <a href="https://wa.me/{{ $csWhatsappNumber }}?text=Halo%20CS%20AWX,%20saya%20ingin%20menanyakan%20status%20resi%20{{ urlencode($searchedShipment->tracking_number) }}" target="_blank" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs uppercase tracking-wider shadow-lg shadow-emerald-900/40 transition flex items-center">
                             <i class="fa-brands fa-whatsapp text-sm mr-1.5"></i> Hubungi Customer Service
                         </a>
                     </div>
@@ -492,7 +492,7 @@
                         <button type="button" onclick="focusTrackingInput()" class="px-5 py-2.5 rounded-xl bg-orange-awx hover:bg-orange-600 text-white font-bold text-xs uppercase tracking-wider transition">
                             <i class="fa-solid fa-rotate-left mr-1.5"></i> Coba Nomor Lain
                         </button>
-                        <a href="https://wa.me/6289634072621?text=Halo%20CS%20AWX,%20resi%20{{ urlencode($searchedCode) }}%20tidak%20ditemukan" target="_blank" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs uppercase tracking-wider transition">
+                        <a href="https://wa.me/{{ $csWhatsappNumber }}?text=Halo%20CS%20AWX,%20resi%20{{ urlencode($searchedCode) }}%20tidak%20ditemukan" target="_blank" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs uppercase tracking-wider transition">
                             <i class="fa-brands fa-whatsapp mr-1.5"></i> Hubungi Customer Service
                         </a>
                     </div>
@@ -966,6 +966,11 @@
                     <p class="text-xs text-slate-300 leading-relaxed">
                         ANTARAN WARGA EKSPRESS menyiapkan Dedicated CS untuk menjadi jembatan informasi yang responsif dan siap memberikan report Daily maupun update setiap waktu dengan cepat dalam format PDF maupun EXCEL sesuai kebutuhan para pelanggan.
                     </p>
+                    <div class="pt-1">
+                        <a href="https://wa.me/{{ $csWhatsappNumber }}?text={{ urlencode('Halo CS ' . $appName . ', saya ingin menanyakan informasi mengenai layanan pengiriman.') }}" target="_blank" class="inline-flex items-center px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs uppercase tracking-wider shadow-lg shadow-emerald-900/30 transition">
+                            <i class="fa-brands fa-whatsapp text-sm mr-2"></i> Hubungi CS via WhatsApp
+                        </a>
+                    </div>
                 </div>
             </div>
         </div>
@@ -1045,13 +1050,20 @@
                     <div class="flex items-start space-x-3">
                         <i class="fa-solid fa-phone text-orange-500 text-sm mt-0.5"></i>
                         <div>
-                            <strong class="text-white block">Telepon / WhatsApp:</strong>
-                            <div class="grid grid-cols-2 gap-2 mt-1 font-mono text-slate-300">
-                                <span>&bull; 089634072621</span>
-                                <span>&bull; 081316600119</span>
-                                <span>&bull; 087775724428</span>
-                                <span>&bull; 085811436068</span>
-                            </div>
+                            <strong class="text-white block">Telepon Perusahaan:</strong>
+                            <a href="tel:{{ $companyPhoneTel }}" class="font-mono text-slate-300 hover:text-orange-400 transition inline-block mt-1">
+                                {{ $companyPhone }}
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="flex items-start space-x-3">
+                        <i class="fa-brands fa-whatsapp text-emerald-400 text-base mt-0.5"></i>
+                        <div>
+                            <strong class="text-white block">Customer Service (WhatsApp):</strong>
+                            <a href="https://wa.me/{{ $csWhatsappNumber }}?text={{ urlencode('Halo CS ' . $appName . ', saya ingin menanyakan informasi layanan pengiriman.') }}" target="_blank" class="font-mono text-emerald-400 hover:text-emerald-300 hover:underline transition inline-flex items-center mt-1">
+                                {{ $csPhone }} <i class="fa-solid fa-arrow-up-right-from-square text-[10px] ml-1.5"></i>
+                            </a>
                         </div>
                     </div>
                 </div>
@@ -1082,6 +1094,13 @@
                         <span id="btnSubmitContactInquiryText">Kirim Pesan</span>
                     </button>
                 </form>
+
+                <div class="pt-2 border-t border-slate-800/80">
+                    <a href="https://wa.me/{{ $csWhatsappNumber }}?text={{ urlencode('Halo CS ' . $appName . ', saya ingin berkonsultasi mengenai layanan pengiriman.') }}" target="_blank" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs uppercase tracking-wider transition shadow-md shadow-emerald-900/30 flex items-center justify-center space-x-2">
+                        <i class="fa-brands fa-whatsapp text-sm"></i>
+                        <span>Chat Langsung dengan CS via WhatsApp</span>
+                    </a>
+                </div>
             </div>
         </div>
 
@@ -1090,8 +1109,20 @@
         </div>
     </section>
 
+    <!-- Floating WhatsApp CS Button -->
+    @if(!empty($csWhatsappNumber))
+        <a href="https://wa.me/{{ $csWhatsappNumber }}?text={{ urlencode('Halo CS ' . $appName . ', saya membutuhkan bantuan terkait pengiriman.') }}"
+           target="_blank"
+           aria-label="Hubungi Customer Service via WhatsApp"
+           class="fixed bottom-6 right-6 z-40 inline-flex items-center space-x-2 px-4 py-3 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs uppercase tracking-wider shadow-2xl shadow-emerald-900/50 transition transform hover:scale-105">
+            <i class="fa-brands fa-whatsapp text-lg"></i>
+            <span class="hidden sm:inline">Chat CS</span>
+        </a>
+    @endif
+
     <!-- JavaScript Handlers -->
     <script>
+        const CS_WA_NUMBER = @json($csWhatsappNumber);
         function toggleMobileMenu() {
             const drawer = document.getElementById('mobileMenuDrawer');
             drawer.classList.toggle('hidden');
@@ -1463,7 +1494,7 @@
                                 <i class="fa-solid fa-rotate-left mr-1.5"></i> Lacak Resi Lain
                             </button>
                         </div>
-                        <a href="https://wa.me/6289634072621?text=Halo%20CS%20AWX,%20saya%20ingin%20menanyakan%20status%20resi%20${encodeURIComponent(data.tracking_number)}" target="_blank" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs uppercase tracking-wider shadow-lg shadow-emerald-900/40 transition flex items-center">
+                        <a href="https://wa.me/${CS_WA_NUMBER}?text=Halo%20CS%20AWX,%20saya%20ingin%20menanyakan%20status%20resi%20${encodeURIComponent(data.tracking_number)}" target="_blank" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs uppercase tracking-wider shadow-lg shadow-emerald-900/40 transition flex items-center">
                             <i class="fa-brands fa-whatsapp text-sm mr-1.5"></i> Hubungi Customer Service
                         </a>
                     </div>
@@ -1489,7 +1520,7 @@
                         <button type="button" onclick="focusTrackingInput()" class="px-5 py-2.5 rounded-xl bg-orange-awx hover:bg-orange-600 text-white font-bold text-xs uppercase tracking-wider transition">
                             <i class="fa-solid fa-rotate-left mr-1.5"></i> Coba Nomor Lain
                         </button>
-                        <a href="https://wa.me/6289634072621?text=Halo%20CS%20AWX,%20resi%20${encodeURIComponent(code)}%20tidak%20ditemukan" target="_blank" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs uppercase tracking-wider transition">
+                        <a href="https://wa.me/${CS_WA_NUMBER}?text=Halo%20CS%20AWX,%20resi%20${encodeURIComponent(code)}%20tidak%20ditemukan" target="_blank" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs uppercase tracking-wider transition">
                             <i class="fa-brands fa-whatsapp mr-1.5"></i> Hubungi Customer Service
                         </a>
                     </div>

@@ -10,13 +10,17 @@ class SettingController extends Controller
 {
     public function index()
     {
+        $companyPhone = AppSetting::get('company_phone', '089634072621');
+        $csPhoneRaw = AppSetting::get('cs_phone');
+
         $settings = [
             'app_name' => AppSetting::get('app_name', 'ANTARAN WARGA EKSPRESS'),
             'app_tagline' => AppSetting::get('app_tagline', 'CEPAT • AMAN • TERPERCAYA'),
             'app_logo_icon' => AppSetting::get('app_logo_icon', 'fa-truck-fast'),
             'app_logo_url' => AppSetting::get('app_logo_url', 'images/awx-logo.svg'),
             'app_theme' => AppSetting::get('app_theme', 'awx'),
-            'company_phone' => AppSetting::get('company_phone', '089634072621'),
+            'company_phone' => $companyPhone,
+            'cs_phone' => $csPhoneRaw === null ? $companyPhone : $csPhoneRaw,
             'company_email' => AppSetting::get('company_email', 'admin@antaranwargaekspress.com'),
             'company_address' => AppSetting::get('company_address', 'Jalan Kramat Pangeran Syarief No.13 Rt. 001 Rw. 08, Kel. Lubang Buaya, Kec. Cipayung, Jakarta Timur'),
             'bank_name' => AppSetting::get('bank_name', 'Bank BCA'),
@@ -43,6 +47,7 @@ class SettingController extends Controller
             'app_theme' => 'required|string|in:awx,indigo,emerald,amber,rose,slate',
             'logo_file' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg,webp|max:2048',
             'company_phone' => 'nullable|string|max:100',
+            'cs_phone' => 'nullable|string|max:100',
             'company_email' => 'nullable|string|max:100',
             'company_address' => 'nullable|string',
             'bank_name' => 'nullable|string|max:100',
@@ -61,6 +66,7 @@ class SettingController extends Controller
         AppSetting::set('app_logo_icon', $validated['app_logo_icon']);
         AppSetting::set('app_theme', $validated['app_theme']);
         AppSetting::set('company_phone', $validated['company_phone'] ?? '');
+        AppSetting::set('cs_phone', $validated['cs_phone'] ?? '');
         AppSetting::set('company_email', $validated['company_email'] ?? '');
         AppSetting::set('company_address', $validated['company_address'] ?? '');
         AppSetting::set('bank_name', $validated['bank_name'] ?? '');

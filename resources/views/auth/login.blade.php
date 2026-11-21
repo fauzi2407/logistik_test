@@ -7,6 +7,8 @@
         $appName = \App\Models\AppSetting::get('app_name', 'ANTARAN WARGA EKSPRESS');
         $appTagline = \App\Models\AppSetting::get('app_tagline', 'CEPAT • AMAN • TERPERCAYA');
         $appLogoUrl = \App\Models\AppSetting::get('app_logo_url', 'images/awx-logo.svg');
+        $companyPhone = \App\Models\AppSetting::get('company_phone', '089634072621');
+        $companyEmail = \App\Models\AppSetting::get('company_email', 'admin@antaranwargaekspress.com');
     @endphp
 
     <title>Login TMS - {{ $appName }}</title>
@@ -86,7 +88,7 @@
                     </div>
 
                     <div class="text-center pt-2">
-                        <a href="javascript:void(0)" onclick="alert('Silakan hubungi Administrator IT AWX: admin@antaranwargaekspress.com / WA: 089634072621 untuk pemulihan kata sandi.')" class="text-xs text-slate-400 hover:text-orange-600 transition font-medium">
+                        <a href="javascript:void(0)" onclick="alert('Silakan hubungi Administrator IT {{ addslashes($appName) }}: {{ addslashes($companyEmail) }} / WA: {{ addslashes($companyPhone) }} untuk pemulihan kata sandi.')" class="text-xs text-slate-400 hover:text-orange-600 transition font-medium">
                             Forgot Password ?
                         </a>
                     </div>

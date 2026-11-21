@@ -25,4 +25,23 @@ class AppSetting extends Model
         self::updateOrCreate(['key' => $key], ['value' => $value]);
         Cache::forget("setting_{$key}");
     }
+
+    public static function formatWhatsappNumber(?string $phone): string
+    {
+        $digits = preg_replace('/[^0-9]/', '', $phone ?? '');
+
+        if ($digits === '') {
+            return '';
+        }
+
+        if (str_starts_with($digits, '0')) {
+            return '62' . substr($digits, 1);
+        }
+
+        if (!str_starts_with($digits, '62')) {
+            return '62' . $digits;
+        }
+
+        return $digits;
+    }
 }

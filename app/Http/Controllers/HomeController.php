@@ -14,7 +14,11 @@ class HomeController extends Controller
     {
         $appName = AppSetting::get('app_name', 'ANTARAN WARGA EKSPRESS');
         $appTagline = AppSetting::get('app_tagline', 'CEPAT • AMAN • TERPERCAYA');
-        $companyPhone = AppSetting::get('company_phone', '089634072621');
+        $companyPhone = trim((string) AppSetting::get('company_phone', '089634072621'));
+        $companyPhoneTel = preg_replace('/[^0-9+]/', '', $companyPhone);
+        $csPhoneRaw = AppSetting::get('cs_phone');
+        $csPhone = trim((string) ($csPhoneRaw ?: $companyPhone));
+        $csWhatsappNumber = AppSetting::formatWhatsappNumber($csPhone);
         $companyEmail = AppSetting::get('company_email', 'admin@antaranwargaekspress.com');
         $companyAddress = AppSetting::get('company_address', 'Jalan Kramat Pangeran Syarief No.13 Rt. 001 Rw. 08, Kel. Lubang Buaya, Kec. Cipayung, Jakarta Timur');
         $appLogoUrl = AppSetting::get('app_logo_url', 'images/awx-logo.svg');
@@ -56,6 +60,9 @@ class HomeController extends Controller
             'appName',
             'appTagline',
             'companyPhone',
+            'companyPhoneTel',
+            'csPhone',
+            'csWhatsappNumber',
             'companyEmail',
             'companyAddress',
             'appLogoUrl',

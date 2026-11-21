@@ -160,10 +160,17 @@
             <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider mb-2 flex items-center">
                 <i class="fa-solid fa-building text-indigo-600 mr-2"></i> 5. Informasi Kontak & Jam Operasional Perusahaan
             </h3>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                     <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Telepon Perusahaan</label>
-                    <input type="text" name="company_phone" value="{{ old('company_phone', $settings['company_phone']) }}" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800">
+                    <input type="text" name="company_phone" value="{{ old('company_phone', $settings['company_phone']) }}" placeholder="Contoh: 089634072621" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800">
+                    <p class="text-[11px] text-slate-400 mt-1">Ditampilkan sebagai nomor resmi perusahaan di website & dokumen.</p>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Nomor CS (WhatsApp)</label>
+                    <input type="text" name="cs_phone" value="{{ old('cs_phone', $settings['cs_phone']) }}" placeholder="Contoh: 089634072621 atau 6289634072621" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800">
+                    <p class="text-[11px] text-slate-400 mt-1">Digunakan untuk mengarahkan tombol Customer Service di website ke WhatsApp.</p>
                 </div>
 
                 <div>
