@@ -237,6 +237,13 @@
                 </a>
                 @endif
 
+                @if(Auth::user()->hasPermission('bulky-shipments.index', 'view'))
+                <a href="{{ route('bulky-shipments.index') }}" class="flex items-center space-x-3 px-3.5 py-2.5 rounded-xl font-bold text-xs transition {{ request()->routeIs('bulky-shipments.*') ? $t['bg'] . ' text-white shadow-md' : 'text-slate-400 hover:bg-slate-800 hover:text-white' }}">
+                    <i class="fa-solid fa-boxes-packing text-sm text-amber-400"></i>
+                    <span>Pengiriman Bulky (Nego)</span>
+                </a>
+                @endif
+
                 @if(Auth::user()->hasPermission('courier-assignments.index', 'view'))
                 <a href="{{ route('courier-assignments.index') }}" class="flex items-center space-x-3 px-3.5 py-2.5 rounded-xl font-bold text-xs transition {{ request()->routeIs('courier-assignments.*') ? $t['bg'] . ' text-white shadow-md' : 'text-slate-400 hover:bg-slate-800 hover:text-white' }}">
                     <i class="fa-solid fa-clipboard-list text-sm"></i>
@@ -529,6 +536,33 @@
                         <span>{{ session('success') }}</span>
                     </div>
                     <button onclick="this.parentElement.remove()" class="text-emerald-500"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+            @endif
+
+            @if(session('error'))
+                <div class="mb-4 md:mb-6 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 font-bold text-xs flex items-center justify-between shadow-sm">
+                    <div class="flex items-center space-x-2">
+                        <i class="fa-solid fa-circle-exclamation text-rose-600 text-base"></i>
+                        <span>{{ session('error') }}</span>
+                    </div>
+                    <button onclick="this.parentElement.remove()" class="text-rose-500"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+            @endif
+
+            @if($errors->any())
+                <div class="mb-4 md:mb-6 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs shadow-sm">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <div class="flex items-center space-x-2 font-extrabold">
+                            <i class="fa-solid fa-triangle-exclamation text-rose-600 text-base"></i>
+                            <span>Terjadi kesalahan input:</span>
+                        </div>
+                        <button onclick="this.parentElement.parentElement.remove()" class="text-rose-500"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+                    <ul class="list-disc list-inside space-y-0.5 font-semibold text-rose-700">
+                        @foreach($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
                 </div>
             @endif
 

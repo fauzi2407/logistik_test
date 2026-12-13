@@ -52,6 +52,7 @@ class RoleAndMenuSeeder extends Seeder
             ['title' => 'DO Customer / Surat Jalan', 'route' => 'delivery-orders.index', 'icon' => 'fa-solid fa-file-contract', 'sort_order' => 4],
             ['title' => 'Invoice & Penagihan', 'route' => 'invoices.index', 'icon' => 'fa-solid fa-receipt', 'sort_order' => 5],
             ['title' => 'Resi Pengiriman (AWB)', 'route' => 'shipments.index', 'icon' => 'fa-solid fa-box', 'sort_order' => 6],
+            ['title' => 'Pengiriman Bulky (Nego)', 'route' => 'bulky-shipments.index', 'icon' => 'fa-solid fa-boxes-packing', 'sort_order' => 6],
             ['title' => 'Penugasan Kurir & Manifes', 'route' => 'courier-assignments.index', 'icon' => 'fa-solid fa-clipboard-list', 'sort_order' => 7],
             ['title' => 'Penggajian & Komisi Kurir', 'route' => 'courier-payrolls.index', 'icon' => 'fa-solid fa-money-bill-wave', 'sort_order' => 8],
             ['title' => 'Pembelian Barang (PO)', 'route' => 'purchases.index', 'icon' => 'fa-solid fa-cart-shopping', 'sort_order' => 9],

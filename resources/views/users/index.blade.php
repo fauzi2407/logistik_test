@@ -105,7 +105,7 @@
                                 {{ $u->created_at ? $u->created_at->format('d M Y, H:i') : '-' }}
                             </td>
                             <td class="p-4 text-center space-x-2">
-                                <button onclick="openEditUserModal({{ $u->id }}, '{{ addslashes($u->name) }}', '{{ addslashes($u->email) }}', '{{ addslashes($u->phone) }}', '{{ $u->role }}')" class="p-1.5 rounded-lg bg-amber-50 text-amber-600 hover:bg-amber-100 font-bold transition" title="Edit Pengguna">
+                                <button onclick="openEditUserModal({{ $u->id }}, '{{ addslashes($u->name ?? '') }}', '{{ addslashes($u->email ?? '') }}', '{{ addslashes($u->phone ?? '') }}', '{{ $u->role }}')" class="p-1.5 rounded-lg bg-amber-50 text-amber-600 hover:bg-amber-100 font-bold transition" title="Edit Pengguna">
                                     <i class="fa-solid fa-pen-to-square"></i>
                                 </button>
                                 
@@ -208,7 +208,7 @@
             </button>
         </div>
 
-        <form id="editUserForm" method="POST" class="space-y-3 text-left">
+        <form id="editUserForm" method="POST" autocomplete="off" class="space-y-3 text-left">
             @csrf
             @method('PUT')
 
@@ -244,11 +244,11 @@
             <div class="grid grid-cols-2 gap-2">
                 <div>
                     <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Password Baru (Opsional)</label>
-                    <input type="password" name="password" placeholder="Password baru..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800">
+                    <input type="password" name="password" id="editUserPassword" autocomplete="new-password" placeholder="Password baru..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800">
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Konfirmasi Password</label>
-                    <input type="password" name="password_confirmation" placeholder="Ulangi password..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800">
+                    <input type="password" name="password_confirmation" id="editUserPasswordConfirmation" autocomplete="new-password" placeholder="Ulangi password..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800">
                 </div>
             </div>
 
@@ -263,11 +263,13 @@
 @push('scripts')
 <script>
     function openEditUserModal(id, name, email, phone, role) {
-        document.getElementById('editUserForm').action = "/users/" + id;
-        document.getElementById('editUserName').value = name;
-        document.getElementById('editUserEmail').value = email;
-        document.getElementById('editUserPhone').value = phone;
-        document.getElementById('editUserRole').value = role;
+        document.getElementById('editUserForm').action = "{{ url('/users') }}/" + id;
+        document.getElementById('editUserName').value = name || '';
+        document.getElementById('editUserEmail').value = email || '';
+        document.getElementById('editUserPhone').value = phone || '';
+        document.getElementById('editUserRole').value = role || 'staff';
+        document.getElementById('editUserPassword').value = '';
+        document.getElementById('editUserPasswordConfirmation').value = '';
         document.getElementById('editUserModal').classList.remove('hidden');
     }
 </script>

@@ -30,12 +30,22 @@ class ReportController extends Controller
         }])->get();
 
         // 3. Top Customers Report
-        $topCustomers = Customer::select('customers.*', DB::raw('COUNT(shipments.id) as shipment_count'), DB::raw('COALESCE(SUM(shipments.total_amount), 0) as total_spent'))
-            ->leftJoin('shipments', function ($join) use ($startDate, $endDate) {
-                $join->on('customers.id', '=', 'shipments.customer_id')
-                    ->whereBetween('shipments.created_at', [$startDate . ' 00:00:00', $endDate . ' 23:59:59']);
+        $shipmentSummary = Shipment::select(
+            'customer_id',
+            DB::raw('COUNT(id) as shipment_count'),
+            DB::raw('COALESCE(SUM(total_amount), 0) as total_spent')
+        )
+            ->whereBetween('created_at', [$startDate . ' 00:00:00', $endDate . ' 23:59:59'])
+            ->groupBy('customer_id');
+
+        $topCustomers = Customer::select(
+            'customers.*',
+            DB::raw('COALESCE(shipment_summary.shipment_count, 0) as shipment_count'),
+            DB::raw('COALESCE(shipment_summary.total_spent, 0) as total_spent')
+        )
+            ->leftJoinSub($shipmentSummary, 'shipment_summary', function ($join) {
+                $join->on('customers.id', '=', 'shipment_summary.customer_id');
             })
-            ->groupBy('customers.id')
             ->orderByDesc('total_spent')
             ->get();
 

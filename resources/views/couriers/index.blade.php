@@ -62,6 +62,17 @@
                                     <div>
                                         <div class="font-bold text-slate-900 text-sm">{{ $cr->name }}</div>
                                         <div class="text-[11px] text-indigo-600 font-mono font-bold">{{ $cr->courier_code }}</div>
+                                        @if($cr->user)
+                                            <div class="text-[10px] text-emerald-700 font-semibold mt-0.5 flex items-center gap-1" title="Terhubung ke akun login">
+                                                <i class="fa-solid fa-user-check text-emerald-500"></i>
+                                                <span>{{ $cr->user->email }}</span>
+                                            </div>
+                                        @else
+                                            <div class="text-[10px] text-amber-600 font-semibold mt-0.5 flex items-center gap-1" title="Edit kurir untuk menautkan akun login">
+                                                <i class="fa-solid fa-triangle-exclamation"></i>
+                                                <span>Belum terhubung akun login</span>
+                                            </div>
+                                        @endif
                                     </div>
                                 </div>
                             </td>
@@ -299,6 +310,42 @@
                                                 <option value="off" {{ $cr->status == 'off' ? 'selected' : '' }}>Off</option>
                                             </select>
                                         </div>
+                                    </div>
+
+                                    <!-- Bagian 4b: Akun Login Kurir -->
+                                    <div class="p-3 rounded-xl border border-emerald-200 bg-emerald-50/50 space-y-2.5">
+                                        <h4 class="text-xs font-black text-emerald-800 uppercase tracking-wider flex items-center">
+                                            <i class="fa-solid fa-key text-emerald-600 mr-1.5"></i> Akun Login Portal Kurir
+                                        </h4>
+                                        <div>
+                                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Hubungkan ke Akun User (Role Kurir)</label>
+                                            <select name="user_id" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800">
+                                                <option value="">-- Tidak Terhubung / Pilih Akun --</option>
+                                                @foreach($courierUsers as $cu)
+                                                    @php
+                                                        $isUsedByOther = in_array($cu->id, $linkedUserIds) && $cr->user_id != $cu->id;
+                                                    @endphp
+                                                    @if(!$isUsedByOther)
+                                                        <option value="{{ $cu->id }}" {{ $cr->user_id == $cu->id ? 'selected' : '' }}>
+                                                            {{ $cu->name }} ({{ $cu->email }}{{ $cu->phone ? ' • ' . $cu->phone : '' }})
+                                                        </option>
+                                                    @endif
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                        @if(!$cr->user_id)
+                                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-emerald-200/70">
+                                                <div>
+                                                    <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">Atau Buat Akun Baru (Email)</label>
+                                                    <input type="email" name="login_email" autocomplete="off" placeholder="kurir@domain.com" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800">
+                                                </div>
+                                                <div>
+                                                    <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">Password Login (min 6 karakter)</label>
+                                                    <input type="password" name="login_password" autocomplete="new-password" placeholder="••••••••" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800">
+                                                </div>
+                                            </div>
+                                        @endif
+                                        <p class="text-[10px] text-emerald-700">Nomor HP & nama pada akun login akan otomatis disamakan dengan data kurir ini saat disimpan.</p>
                                     </div>
 
                                     <!-- Bagian 5: Upload Berkas & Foto Dokumen Kurir -->
@@ -543,6 +590,37 @@
                         <option value="off">Off (Libur/Cuti)</option>
                     </select>
                 </div>
+            </div>
+
+            <!-- Bagian 4b: Akun Login Kurir -->
+            <div class="p-3 rounded-xl border border-emerald-200 bg-emerald-50/50 space-y-2.5">
+                <h4 class="text-xs font-black text-emerald-800 uppercase tracking-wider flex items-center">
+                    <i class="fa-solid fa-key text-emerald-600 mr-1.5"></i> Akun Login Portal Kurir (Agar Manifes Masuk Saat Login)
+                </h4>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Pilih Akun User yang Sudah Ada (Opsional)</label>
+                    <select name="user_id" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800">
+                        <option value="">-- Otomatis / Buat Akun Baru di Bawah --</option>
+                        @foreach($courierUsers as $cu)
+                            @if(!in_array($cu->id, $linkedUserIds))
+                                <option value="{{ $cu->id }}">
+                                    {{ $cu->name }} ({{ $cu->email }}{{ $cu->phone ? ' • ' . $cu->phone : '' }})
+                                </option>
+                            @endif
+                        @endforeach
+                    </select>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-emerald-200/70">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">Atau Buat Akun Login Baru (Email)</label>
+                        <input type="email" name="login_email" autocomplete="off" placeholder="contoh: rama@antaranwargaexpress.com" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">Password Login (min 6 karakter)</label>
+                        <input type="password" name="login_password" autocomplete="new-password" placeholder="••••••••" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800">
+                    </div>
+                </div>
+                <p class="text-[10px] text-emerald-700">Isi Email & Password di atas untuk langsung membuat akun login kurir, atau pilih akun yang sudah ada. Nomor HP & nama akun login otomatis disamakan dengan data kurir.</p>
             </div>
 
             <!-- Bagian 5: Upload Berkas & Foto Dokumen Kurir -->

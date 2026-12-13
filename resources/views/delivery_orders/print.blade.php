@@ -2,11 +2,21 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
+    @php
+        $appName = \App\Models\AppSetting::get('app_name', 'ANTARAN WARGA EKSPRESS');
+        $appTagline = \App\Models\AppSetting::get('app_tagline', 'CEPAT • AMAN • TERPERCAYA');
+        $appPhone = \App\Models\AppSetting::get('company_phone', '');
+        $appEmail = \App\Models\AppSetting::get('company_email', '');
+        $appAddress = \App\Models\AppSetting::get('company_address', 'Jalan Kramat Pangeran Syarief No.13 Rt. 001 Rw. 08, Kel. Lubang Buaya, Kec. Cipayung, Jakarta Timur');
+        $appLogoUrl = \App\Models\AppSetting::get('app_logo_url', null);
+    @endphp
     <title>Surat Jalan DO Multi-Tujuan - {{ $deliveryOrder->do_number }}</title>
     <style>
         body { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 11px; color: #1e293b; margin: 20px; }
         .header-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
-        .logo { font-size: 18px; font-weight: bold; color: #4338ca; }
+        .brand-wrap { display: flex; align-items: center; gap: 10px; }
+        .brand-logo { height: 44px; width: auto; max-width: 120px; object-fit: contain; }
+        .logo { font-size: 18px; font-weight: bold; color: #4338ca; text-transform: uppercase; }
         .do-title { font-size: 16px; font-weight: bold; text-align: right; text-transform: uppercase; }
         .info-box { background: #f8fafc; border: 1px solid #e2e8f0; padding: 10px; border-radius: 6px; margin-bottom: 15px; }
         .items-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
@@ -29,11 +39,29 @@
     <table class="header-table">
         <tr>
             <td>
-                <div class="logo">RADJA EXPRESS LOGISTICS</div>
-                <div>Supply Chain & Distribution Logistics</div>
-                <div>Jl. Logistik Utama No. 88, Jakarta Selatan</div>
+                <div class="brand-wrap">
+                    @if($appLogoUrl)
+                        <img src="{{ asset($appLogoUrl) }}" alt="{{ $appName }}" class="brand-logo">
+                    @endif
+                    <div>
+                        <div class="logo">{{ $appName }}</div>
+                        @if($appTagline)
+                            <div>{{ $appTagline }}</div>
+                        @endif
+                        @if($appAddress)
+                            <div>{{ $appAddress }}</div>
+                        @endif
+                        @if($appPhone || $appEmail)
+                            <div style="color: #475569; font-size: 10px; margin-top: 2px;">
+                                @if($appPhone)Telp: {{ $appPhone }}@endif
+                                @if($appPhone && $appEmail) • @endif
+                                @if($appEmail)Email: {{ $appEmail }}@endif
+                            </div>
+                        @endif
+                    </div>
+                </div>
             </td>
-            <td style="text-align: right;">
+            <td style="text-align: right; vertical-align: top;">
                 <div class="do-title">SURAT JALAN DELIVERY ORDER (DO)</div>
                 <div style="font-size: 13px; font-weight: bold; font-family: monospace;">{{ $deliveryOrder->do_number }}</div>
                 <div>Tanggal Order: {{ $deliveryOrder->order_date->format('d/m/Y') }}</div>

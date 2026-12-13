@@ -7,14 +7,27 @@
     <!-- Header -->
     <div class="p-6 rounded-2xl bg-white border border-slate-200/80 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-            <div class="text-xs font-bold text-slate-400 uppercase tracking-wider">Air Waybill (AWB)</div>
+            <div class="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2">
+                <span>Air Waybill (AWB)</span>
+                @if($shipment->is_bulky)
+                    <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-black">BULKY • HARGA NEGO</span>
+                @endif
+            </div>
             <h2 class="text-2xl font-black text-slate-900 tracking-tight font-mono">{{ $shipment->tracking_number }}</h2>
             <div class="text-xs text-slate-500 mt-1">
                 Layanan: <span class="font-bold text-indigo-600">{{ $shipment->service_type }}</span> • 
                 Berat: <span class="font-bold text-slate-800">{{ $shipment->weight_kg }} kg</span>
+                @if($shipment->is_bulky && $shipment->dimensions)
+                    • Dimensi: <span class="font-bold text-amber-700">{{ $shipment->dimensions }}</span>
+                @endif
             </div>
         </div>
-        <div class="flex items-center space-x-2">
+        <div class="flex flex-wrap items-center gap-2">
+            @if($shipment->is_bulky)
+                <a href="{{ route('bulky-shipments.show', $shipment->id) }}" class="px-4 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-xs transition">
+                    <i class="fa-solid fa-boxes-packing mr-1"></i> Detail Bulky (Nego)
+                </a>
+            @endif
             @if(Auth::user()->hasPermission('shipments.index', 'edit'))
                 <a href="{{ route('shipments.edit', $shipment->id) }}" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs transition">
                     <i class="fa-solid fa-pen-to-square mr-1"></i> Edit Data Resi

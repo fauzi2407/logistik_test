@@ -2,11 +2,21 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
+    @php
+        $appName = \App\Models\AppSetting::get('app_name', 'ANTARAN WARGA EKSPRESS');
+        $appPhone = \App\Models\AppSetting::get('company_phone', '');
+        $appEmail = \App\Models\AppSetting::get('company_email', '');
+        $appAddress = \App\Models\AppSetting::get('company_address', 'Jalan Kramat Pangeran Syarief No.13 Rt. 001 Rw. 08, Kel. Lubang Buaya, Kec. Cipayung, Jakarta Timur');
+        $appLogoUrl = \App\Models\AppSetting::get('app_logo_url', null);
+    @endphp
     <title>MANIFES PENUGASAN KURIR - {{ $assignment->assignment_number }}</title>
     <style>
         body { font-family: Arial, sans-serif; font-size: 11px; margin: 20px; color: #111; }
-        .header { display: flex; justify-content: space-between; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 15px; }
-        .title { font-size: 16px; font-weight: bold; }
+        .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 15px; }
+        .brand-wrap { display: flex; align-items: center; gap: 10px; }
+        .brand-logo { height: 42px; width: auto; max-width: 120px; object-fit: contain; }
+        .title { font-size: 16px; font-weight: bold; text-transform: uppercase; }
+        .company-meta { font-size: 10px; color: #444; margin-top: 2px; }
         .grid { display: flex; justify-content: space-between; margin-bottom: 15px; }
         .box { width: 48%; border: 1px solid #ccc; padding: 8px; border-radius: 4px; }
         table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
@@ -27,9 +37,24 @@
     </div>
 
     <div class="header">
-        <div>
-            <div class="title">RADJA EXPRESS LOGISTICS</div>
-            <div>LEMBAR MANIFES PENUGASAN KURIR (DISPATCH SHEET)</div>
+        <div class="brand-wrap">
+            @if($appLogoUrl)
+                <img src="{{ asset($appLogoUrl) }}" alt="{{ $appName }}" class="brand-logo">
+            @endif
+            <div>
+                <div class="title">{{ $appName }}</div>
+                <div style="font-weight: bold;">LEMBAR MANIFES PENUGASAN KURIR (DISPATCH SHEET)</div>
+                @if($appAddress)
+                    <div class="company-meta">{{ $appAddress }}</div>
+                @endif
+                @if($appPhone || $appEmail)
+                    <div class="company-meta">
+                        @if($appPhone)Telp: {{ $appPhone }}@endif
+                        @if($appPhone && $appEmail) • @endif
+                        @if($appEmail)Email: {{ $appEmail }}@endif
+                    </div>
+                @endif
+            </div>
         </div>
         <div style="text-align: right;">
             <div style="font-size: 16px; font-weight: bold; font-family: monospace;">{{ $assignment->assignment_number }}</div>

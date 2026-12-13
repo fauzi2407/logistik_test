@@ -16,7 +16,7 @@ class CourierPayrollController extends Controller
     {
         $user = Auth::user();
         if ($user && $user->role === 'courier') {
-            return Courier::where('user_id', $user->id)->orWhere('name', $user->name)->first();
+            return Courier::resolveForUser($user);
         }
         return null;
     }

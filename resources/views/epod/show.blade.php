@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     @php
+        $appName = \App\Models\AppSetting::get('app_name', 'ANTARAN WARGA EKSPRESS');
         $appLogoUrl = \App\Models\AppSetting::get('app_logo_url', null);
         $statusBadgeColors = [
             'draft' => 'bg-slate-700 text-slate-300 border-slate-600',
@@ -362,7 +363,7 @@
 
     <!-- Footer -->
     <footer class="text-center text-[10px] text-slate-500 pt-6 pb-2">
-        Radja Express Logistics Mobile Portal &copy; {{ date('Y') }}
+        {{ $appName }} Mobile Portal &copy; {{ date('Y') }}
     </footer>
 
     <script>

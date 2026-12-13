@@ -130,11 +130,20 @@ class AppNotification extends Model
             $userId = $courier->id;
         } elseif ($courier instanceof Courier) {
             $userId = $courier->user_id;
+            if (!$userId) {
+                $resolvedUser = Courier::resolveUserForCourier($courier);
+                $userId = $resolvedUser ? $resolvedUser->id : null;
+            }
         } elseif (is_numeric($courier)) {
             $courierObj = Courier::find($courier);
-            if ($courierObj && $courierObj->user_id) {
+            if ($courierObj) {
                 $userId = $courierObj->user_id;
-            } else {
+                if (!$userId) {
+                    $resolvedUser = Courier::resolveUserForCourier($courierObj);
+                    $userId = $resolvedUser ? $resolvedUser->id : null;
+                }
+            }
+            if (!$userId) {
                 $courierByUser = Courier::where('user_id', $courier)->first();
                 if ($courierByUser) {
                     $userId = (int) $courier;

@@ -35,9 +35,20 @@ class Shipment extends Model
         'recipient_postal_code',
         'recipient_address',
         'service_type',
+        'is_bulky',
+        'item_description',
+        'qty_koli',
         'weight_kg',
         'dimensions',
+        'length_cm',
+        'width_cm',
+        'height_cm',
+        'volume_cbm',
+        'volumetric_weight_kg',
         'declared_value',
+        'negotiated_price',
+        'extra_fee',
+        'negotiation_notes',
         'shipping_fee',
         'insurance_fee',
         'total_amount',
@@ -58,7 +69,45 @@ class Shipment extends Model
     protected function casts(): array
     {
         return [
+            'is_bulky' => 'boolean',
             'pod_delivered_at' => 'datetime',
+        ];
+    }
+
+    public function scopeBulky($query)
+    {
+        return $query->where('is_bulky', true);
+    }
+
+    public static function calculateBulkyMetrics(?float $lengthCm, ?float $widthCm, ?float $heightCm, int $qtyKoli = 1): array
+    {
+        $qty = max(1, $qtyKoli);
+        $l = $lengthCm !== null && $lengthCm > 0 ? $lengthCm : null;
+        $w = $widthCm !== null && $widthCm > 0 ? $widthCm : null;
+        $h = $heightCm !== null && $heightCm > 0 ? $heightCm : null;
+
+        if ($l && $w && $h) {
+            $volumeCbm = round((($l * $w * $h) / 1000000) * $qty, 4);
+            $volumetricWeightKg = round((($l * $w * $h) / 4000) * $qty, 2);
+            $dimString = rtrim(rtrim(number_format($l, 2, '.', ''), '0'), '.')
+                . ' x ' . rtrim(rtrim(number_format($w, 2, '.', ''), '0'), '.')
+                . ' x ' . rtrim(rtrim(number_format($h, 2, '.', ''), '0'), '.')
+                . ' cm';
+            if ($qty > 1) {
+                $dimString .= " ({$qty} Koli)";
+            }
+
+            return [
+                'volume_cbm' => $volumeCbm,
+                'volumetric_weight_kg' => $volumetricWeightKg,
+                'dimensions' => $dimString,
+            ];
+        }
+
+        return [
+            'volume_cbm' => null,
+            'volumetric_weight_kg' => null,
+            'dimensions' => $qty > 1 ? "{$qty} Koli" : null,
         ];
     }
 

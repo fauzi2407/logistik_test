@@ -65,6 +65,8 @@ class CheckMenuPermission
                     'shipments.store',
                     'shipments.show',
                     'shipments.print-label',
+                    'bulky-shipments.show',
+                    'bulky-shipments.print',
                 ];
 
                 if (in_array($routeName, $customerAllowedRoutes)) {

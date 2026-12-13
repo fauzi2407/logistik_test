@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Courier;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -51,13 +52,23 @@ class UserController extends Controller
             'password' => 'required|string|min:6|confirmed',
         ]);
 
-        User::create([
+        $user = User::create([
             'name' => $validated['name'],
             'email' => strtolower(trim($validated['email'])),
             'phone' => $validated['phone'],
             'role' => $validated['role'],
             'password' => Hash::make($validated['password']),
         ]);
+
+        if ($user->role === 'courier') {
+            $courier = Courier::resolveForUser($user);
+            if ($courier) {
+                $courier->update([
+                    'name' => $user->name,
+                    'phone' => $user->phone,
+                ]);
+            }
+        }
 
         return redirect()->route('users.index')->with('success', 'Pengguna baru berhasil ditambahkan.');
     }
@@ -90,6 +101,16 @@ class UserController extends Controller
         }
 
         $user->update($data);
+
+        if ($user->role === 'courier') {
+            $courier = Courier::resolveForUser($user);
+            if ($courier) {
+                $courier->update([
+                    'name' => $user->name,
+                    'phone' => $user->phone,
+                ]);
+            }
+        }
 
         return redirect()->route('users.index')->with('success', 'Data pengguna berhasil diperbarui.');
     }

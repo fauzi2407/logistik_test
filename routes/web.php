@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BranchHubController;
+use App\Http\Controllers\BulkyShipmentController;
 use App\Http\Controllers\CourierAssignmentController;
 use App\Http\Controllers\CourierController;
 use App\Http\Controllers\CustomerController;
@@ -94,6 +95,10 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/shipments/{id}/failed', [ShipmentController::class, 'reportFailedDelivery'])->name('shipments.report-failed');
     Route::post('/shipments/{id}/complete-task', [ShipmentController::class, 'completeTask'])->name('shipments.complete-task');
     Route::resource('shipments', ShipmentController::class);
+
+    // Pengiriman Bulky (Barang Besar & Harga Nego / Non-Pricelist)
+    Route::get('/bulky-shipments/{id}/print', [BulkyShipmentController::class, 'print'])->name('bulky-shipments.print');
+    Route::resource('bulky-shipments', BulkyShipmentController::class);
 
     // Penugasan Kurir & Manifes
     Route::get('/courier-assignments/{id}/manifest', [CourierAssignmentController::class, 'manifest'])->name('courier-assignments.manifest');

@@ -19,7 +19,10 @@ class DashboardController extends Controller
 
         // 1. Dedicated Role View for Couriers / Drivers
         if ($user && $user->role === 'courier') {
-            $courier = Courier::with(['branchHub', 'vehicle'])->where('user_id', $user->id)->first();
+            $courier = Courier::resolveForUser($user);
+            if ($courier) {
+                $courier->load(['branchHub', 'vehicle']);
+            }
             
             $assignedShipments = collect();
             $myAssignments = collect();

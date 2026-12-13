@@ -35,7 +35,7 @@ class ShipmentController extends Controller
         $courierId = $request->input('courier_id');
         $loggedInCustomer = $this->getLoggedInCustomer();
         $loggedInCourier = Auth::user() && Auth::user()->role === 'courier'
-            ? Courier::where('user_id', Auth::id())->orWhere('name', Auth::user()->name)->first()
+            ? Courier::resolveForUser(Auth::user())
             : null;
 
         $query = Shipment::with(['customer', 'courier', 'originHub', 'destinationHub', 'latestLog'])
@@ -76,7 +76,7 @@ class ShipmentController extends Controller
         $shipments = $query->latest()->paginate(15)->withQueryString();
 
         $couriers = Courier::orderBy('name')->get();
-        $availableServiceTypes = ['Regular', 'Express', 'SameDay'];
+        $availableServiceTypes = ['Regular', 'Express', 'SameDay', 'Bulky'];
         $dbServiceTypes = Shipment::distinct()->whereNotNull('service_type')->pluck('service_type')->toArray();
         $serviceTypes = array_values(array_unique(array_filter(array_merge($availableServiceTypes, $dbServiceTypes))));
 
@@ -231,6 +231,9 @@ class ShipmentController extends Controller
     public function edit($id)
     {
         $shipment = Shipment::with(['customer', 'courier', 'vehicle', 'originHub', 'destinationHub'])->findOrFail($id);
+        if ($shipment->is_bulky) {
+            return redirect()->route('bulky-shipments.edit', $shipment->id);
+        }
         $loggedInCustomer = $this->getLoggedInCustomer();
 
         if ($loggedInCustomer && $shipment->customer_id != $loggedInCustomer->id) {

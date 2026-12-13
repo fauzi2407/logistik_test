@@ -76,4 +76,96 @@ class Courier extends Model
     {
         return $this->hasMany(CourierCashAdvance::class)->where('status', 'approved');
     }
+
+    public static function normalizePhone(?string $phone): string
+    {
+        $digits = preg_replace('/[^0-9]/', '', (string) $phone);
+        if ($digits === '') {
+            return '';
+        }
+        if (str_starts_with($digits, '62')) {
+            return '0' . substr($digits, 2);
+        }
+        return $digits;
+    }
+
+    /**
+     * Resolve Courier profile for a logged-in courier User.
+     * Automatically links an unlinked Courier matching phone or name.
+     */
+    public static function resolveForUser(?User $user): ?self
+    {
+        if (!$user) {
+            return null;
+        }
+
+        $courier = self::where('user_id', $user->id)->first();
+        if ($courier) {
+            return $courier;
+        }
+
+        $unlinkedCouriers = self::whereNull('user_id')->get();
+        $userPhone = self::normalizePhone($user->phone);
+        $userName = mb_strtolower(trim((string) $user->name));
+
+        $matched = null;
+
+        if ($userPhone !== '') {
+            $matched = $unlinkedCouriers->first(function (self $c) use ($userPhone) {
+                return self::normalizePhone($c->phone) === $userPhone;
+            });
+        }
+
+        if (!$matched && $userName !== '') {
+            $matched = $unlinkedCouriers->first(function (self $c) use ($userName) {
+                return mb_strtolower(trim((string) $c->name)) === $userName;
+            });
+        }
+
+        if ($matched) {
+            $matched->update(['user_id' => $user->id]);
+            return $matched;
+        }
+
+        return null;
+    }
+
+    /**
+     * Resolve and auto-link a courier User account for a Courier profile.
+     */
+    public static function resolveUserForCourier(self $courier): ?User
+    {
+        if ($courier->user_id) {
+            return $courier->user;
+        }
+
+        $linkedUserIds = self::whereNotNull('user_id')->pluck('user_id')->all();
+        $candidateUsers = User::where('role', 'courier')
+            ->when(!empty($linkedUserIds), fn($q) => $q->whereNotIn('id', $linkedUserIds))
+            ->get();
+
+        $courierPhone = self::normalizePhone($courier->phone);
+        $courierName = mb_strtolower(trim((string) $courier->name));
+
+        $matchedUser = null;
+
+        if ($courierPhone !== '') {
+            $matchedUser = $candidateUsers->first(function (User $u) use ($courierPhone) {
+                return self::normalizePhone($u->phone) === $courierPhone;
+            });
+        }
+
+        if (!$matchedUser && $courierName !== '') {
+            $matchedUser = $candidateUsers->first(function (User $u) use ($courierName) {
+                return mb_strtolower(trim((string) $u->name)) === $courierName;
+            });
+        }
+
+        if ($matchedUser) {
+            $courier->update(['user_id' => $matchedUser->id]);
+            return $matchedUser;
+        }
+
+        return null;
+    }
 }
