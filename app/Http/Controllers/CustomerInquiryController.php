@@ -7,6 +7,7 @@ use App\Models\CustomerInquiry;
 use App\Models\Menu;
 use App\Models\Role;
 use App\Models\RoleMenuPermission;
+use App\Support\TableExporter;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -133,9 +134,10 @@ class CustomerInquiryController extends Controller
     {
         $this->ensureSchema();
         $status = $request->input('status', 'all');
-        $search = trim($request->input('search', ''));
+        $search = trim((string) $request->input('search', ''));
+        $perPage = TableExporter::perPage($request, 15);
 
-        $inquiries = CustomerInquiry::with('followedUpByUser')
+        $query = CustomerInquiry::with('followedUpByUser')
             ->when($status !== 'all', function ($q) use ($status) {
                 $q->where('status', $status);
             })
@@ -148,9 +150,50 @@ class CustomerInquiryController extends Controller
                         ->orWhere('follow_up_notes', 'like', "%{$search}%");
                 });
             })
-            ->latest()
-            ->paginate(15)
-            ->withQueryString();
+            ->latest();
+
+        $exportFormat = $request->input('export');
+        if ($exportFormat && in_array(strtolower(trim((string) $exportFormat)), ['excel', 'pdf'], true)) {
+            $statusMap = [
+                'new' => 'Baru / Belum Follow Up',
+                'in_progress' => 'Sedang Follow Up',
+                'resolved' => 'Selesai / Terkonversi',
+                'closed' => 'Ditutup',
+            ];
+
+            $rows = [];
+            foreach ((clone $query)->get() as $idx => $item) {
+                $rows[] = [
+                    $idx + 1,
+                    $item->created_at ? $item->created_at->format('d/m/Y H:i') : '-',
+                    $item->name,
+                    $item->phone ?? '-',
+                    $item->email ?? '-',
+                    $item->message,
+                    $statusMap[$item->status] ?? strtoupper((string) $item->status),
+                    $item->follow_up_notes ?? '-',
+                    $item->followedUpByUser ? $item->followedUpByUser->name : '-',
+                    $item->followed_up_at ? $item->followed_up_at->format('d/m/Y H:i') : '-',
+                ];
+            }
+
+            if ($export = TableExporter::handle(
+                $exportFormat,
+                'Daftar Pesan & Follow Up Layanan Pelanggan',
+                ['No', 'Tanggal Masuk', 'Nama Pengirim', 'Telepon / WA', 'Email', 'Pesan', 'Status', 'Catatan Follow Up', 'Diupdate Oleh', 'Tgl Follow Up'],
+                $rows,
+                'pesan_pelanggan',
+                [
+                    'Status' => $status !== 'all' ? ($statusMap[$status] ?? strtoupper($status)) : 'Semua',
+                    'Pencarian' => $search !== '' ? $search : null,
+                ],
+                'landscape'
+            )) {
+                return $export;
+            }
+        }
+
+        $inquiries = $query->paginate($perPage)->withQueryString();
 
         $stats = [
             'total' => CustomerInquiry::count(),

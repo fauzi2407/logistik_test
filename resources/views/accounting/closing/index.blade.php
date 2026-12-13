@@ -11,15 +11,27 @@
             <p class="text-xs text-slate-500 mt-0.5">Penutupan akun nominal (Pendapatan & Beban), penerbitan Jurnal Penutup, dan transfer saldo awal ke tahun buku baru.</p>
         </div>
 
-        <!-- Filter Year Form -->
-        <form action="{{ route('accounting.closing.index') }}" method="GET" class="flex items-center space-x-2">
-            <span class="text-xs font-bold text-slate-500">Tahun Buku:</span>
-            <select name="year" onchange="this.form.submit()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-800">
-                @for($y = date('Y'); $y >= 2024; $y--)
-                    <option value="{{ $y }}" {{ $year == $y ? 'selected' : '' }}>Tahun {{ $y }}</option>
-                @endfor
-            </select>
-        </form>
+        <div class="flex flex-wrap items-center gap-2">
+            <!-- Filter Year Form -->
+            <form action="{{ route('accounting.closing.index') }}" method="GET" class="flex items-center space-x-2">
+                @if(request()->filled('search'))
+                    <input type="hidden" name="search" value="{{ request('search') }}">
+                @endif
+                @if(request()->filled('filter_year'))
+                    <input type="hidden" name="filter_year" value="{{ request('filter_year') }}">
+                @endif
+                @if(request()->filled('per_page'))
+                    <input type="hidden" name="per_page" value="{{ request('per_page') }}">
+                @endif
+                <span class="text-xs font-bold text-slate-500">Tahun Buku:</span>
+                <select name="year" onchange="this.form.submit()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-800">
+                    @for($y = date('Y'); $y >= 2024; $y--)
+                        <option value="{{ $y }}" {{ $year == $y ? 'selected' : '' }}>Tahun {{ $y }}</option>
+                    @endfor
+                </select>
+            </form>
+            @include('partials.export_buttons')
+        </div>
     </div>
 
     <!-- Status Banner for Selected Year -->
@@ -72,10 +84,35 @@
 
     <!-- Closed History Table -->
     <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
-        <div class="p-4 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
-            <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider">
-                <i class="fa-solid fa-history text-indigo-600 mr-2"></i> Riwayat Tutup Buku Perusahaan
-            </h3>
+        <div class="p-4 border-b border-slate-100 bg-slate-50/50 flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div>
+                <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider">
+                    <i class="fa-solid fa-history text-indigo-600 mr-2"></i> Riwayat Tutup Buku Perusahaan (Total {{ number_format($closedHistory->total(), 0, ',', '.') }})
+                </h3>
+                @if($closedHistory->total() > 0)
+                    <p class="text-[11px] text-slate-500 mt-0.5">Menampilkan {{ $closedHistory->firstItem() }}–{{ $closedHistory->lastItem() }} dari {{ $closedHistory->total() }} riwayat.</p>
+                @endif
+            </div>
+
+            <form action="{{ route('accounting.closing.index') }}" method="GET" class="flex flex-wrap items-center gap-2 text-xs font-bold">
+                <input type="hidden" name="year" value="{{ $year }}">
+                <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari tahun / jurnal / user / catatan..." class="px-3 py-2 rounded-xl border border-slate-300 text-slate-800 w-56">
+                <select name="filter_year" onchange="this.form.submit()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-800">
+                    <option value="">Semua Tahun</option>
+                    @for($y = date('Y'); $y >= 2024; $y--)
+                        <option value="{{ $y }}" {{ (string) request('filter_year') === (string) $y ? 'selected' : '' }}>Tahun {{ $y }}</option>
+                    @endfor
+                </select>
+                @include('partials.per_page_select', ['default' => 15])
+                <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold transition">
+                    <i class="fa-solid fa-magnifying-glass mr-1"></i> Filter
+                </button>
+                @if(request()->filled('search') || request()->filled('filter_year'))
+                    <a href="{{ route('accounting.closing.index', ['year' => $year]) }}" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold transition">
+                        Reset
+                    </a>
+                @endif
+            </form>
         </div>
 
         <div class="overflow-x-auto">
@@ -116,6 +153,12 @@
                 </tbody>
             </table>
         </div>
+
+        @if($closedHistory->hasPages())
+            <div class="p-4 border-t border-slate-100">
+                {{ $closedHistory->links() }}
+            </div>
+        @endif
     </div>
 </div>
 @endsection

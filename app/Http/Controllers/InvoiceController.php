@@ -6,6 +6,7 @@ use App\Models\AppNotification;
 use App\Models\Customer;
 use App\Models\DeliveryOrder;
 use App\Models\Invoice;
+use App\Support\TableExporter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -18,6 +19,7 @@ class InvoiceController extends Controller
 
         $search = $request->input('search');
         $status = $request->input('status');
+        $perPage = TableExporter::perPage($request, 15);
 
         $query = Invoice::with(['customer', 'deliveryOrder'])
             ->when($loggedInCustomer, function ($q) use ($loggedInCustomer) {
@@ -39,7 +41,45 @@ class InvoiceController extends Controller
             })
             ->orderBy('id', 'desc');
 
-        $invoices = $query->paginate(15);
+        $exportFormat = $request->input('export');
+        if ($exportFormat && in_array(strtolower(trim((string) $exportFormat)), ['excel', 'pdf'], true)) {
+            $rows = [];
+            foreach ((clone $query)->get() as $idx => $inv) {
+                $customerName = $inv->customer ? ($inv->customer->company_name ?: $inv->customer->name) : 'Customer Umum';
+                $rows[] = [
+                    $idx + 1,
+                    $inv->invoice_number,
+                    $customerName,
+                    $inv->deliveryOrder ? $inv->deliveryOrder->do_number : '-',
+                    $inv->invoice_date ? $inv->invoice_date->format('d/m/Y') : '-',
+                    $inv->due_date ? $inv->due_date->format('d/m/Y') : '-',
+                    'Rp ' . number_format((float) $inv->subtotal, 0, ',', '.'),
+                    'Rp ' . number_format((float) $inv->tax_amount, 0, ',', '.'),
+                    'Rp ' . number_format((float) $inv->discount_amount, 0, ',', '.'),
+                    'Rp ' . number_format((float) $inv->total_amount, 0, ',', '.'),
+                    strtoupper((string) $inv->status),
+                    $inv->payment_method ?? '-',
+                    $inv->payment_date ? \Carbon\Carbon::parse($inv->payment_date)->format('d/m/Y') : '-',
+                ];
+            }
+
+            if ($export = TableExporter::handle(
+                $exportFormat,
+                'Daftar Invoice & Penagihan Pengiriman',
+                ['No', 'No. Invoice', 'Customer', 'No. DO', 'Tgl Invoice', 'Jatuh Tempo', 'Subtotal', 'Pajak', 'Diskon', 'Total Tagihan', 'Status', 'Metode Bayar', 'Tgl Bayar'],
+                $rows,
+                'daftar_invoice',
+                [
+                    'Pencarian' => $search,
+                    'Status' => $status ? strtoupper($status) : null,
+                ],
+                'landscape'
+            )) {
+                return $export;
+            }
+        }
+
+        $invoices = $query->paginate($perPage)->withQueryString();
 
         // Calculate Widgets Statistics
         $statQuery = Invoice::query()

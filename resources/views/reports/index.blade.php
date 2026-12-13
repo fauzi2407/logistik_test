@@ -5,12 +5,21 @@
 @section('content')
 <div class="space-y-6">
     <!-- Header & Filter Form -->
-    <div class="p-6 rounded-2xl bg-white border border-slate-200/80 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
-        <div>
-            <h2 class="text-xl font-extrabold text-slate-900 tracking-tight">Laporan Manajemen & Analytic Decision</h2>
-            <p class="text-xs text-slate-500 mt-0.5">Analisis performa SLA, efisiensi kurir, dan kontribusi pendapatan customer.</p>
+    <div class="p-6 rounded-2xl bg-white border border-slate-200/80 shadow-sm space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+                <h2 class="text-xl font-extrabold text-slate-900 tracking-tight">Laporan Manajemen & Analytic Decision</h2>
+                <p class="text-xs text-slate-500 mt-0.5">Analisis performa SLA, efisiensi kurir, dan kontribusi pendapatan customer.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                @include('partials.export_buttons')
+                <a href="{{ route('reports.export', ['start_date' => $startDate, 'end_date' => $endDate]) }}" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition inline-flex items-center gap-1.5" title="Ekspor data pengiriman ke CSV">
+                    <i class="fa-solid fa-file-csv"></i>
+                    <span>CSV</span>
+                </a>
+            </div>
         </div>
-        <form action="{{ route('reports.index') }}" method="GET" class="flex items-center space-x-3 text-xs">
+        <form action="{{ route('reports.index') }}" method="GET" class="flex flex-wrap items-end gap-3 text-xs pt-3 border-t border-slate-100">
             <div>
                 <label class="block font-bold text-slate-600 mb-1">Mulai Tanggal</label>
                 <input type="date" name="start_date" value="{{ $startDate }}" class="px-3 py-2 rounded-xl border border-slate-300 font-semibold text-slate-800">
@@ -19,13 +28,26 @@
                 <label class="block font-bold text-slate-600 mb-1">Sampai Tanggal</label>
                 <input type="date" name="end_date" value="{{ $endDate }}" class="px-3 py-2 rounded-xl border border-slate-300 font-semibold text-slate-800">
             </div>
-            <div class="pt-5 flex space-x-2">
+            <div class="flex-1 min-w-[200px]">
+                <label class="block font-bold text-slate-600 mb-1">Cari Kurir / Customer / Kota</label>
+                <div class="relative">
+                    <input type="text" name="search" value="{{ $search ?? '' }}" placeholder="Cari nama, kode, perusahaan, kota..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 font-semibold text-slate-800">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400"></i>
+                </div>
+            </div>
+            <div>
+                <label class="block font-bold text-slate-600 mb-1">Tampil</label>
+                @include('partials.per_page_select', ['default' => 10])
+            </div>
+            <div class="flex items-center gap-2">
                 <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold hover:bg-indigo-700 transition">
                     <i class="fa-solid fa-filter mr-1"></i> Filter
                 </button>
-                <a href="{{ route('reports.export', ['start_date' => $startDate, 'end_date' => $endDate]) }}" class="px-4 py-2 rounded-xl bg-emerald-600 text-white font-bold hover:bg-emerald-700 transition flex items-center">
-                    <i class="fa-solid fa-file-excel mr-1"></i> Ekspor CSV
-                </a>
+                @if(!empty($search) || request()->has('start_date') || request()->has('end_date'))
+                    <a href="{{ route('reports.index') }}" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold transition" title="Reset Filter">
+                        <i class="fa-solid fa-rotate-left"></i>
+                    </a>
+                @endif
             </div>
         </form>
     </div>
@@ -59,10 +81,12 @@
 
     <!-- Section 1: Courier Efficiency Ranking -->
     <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
-        <div class="p-6 border-b border-slate-100">
+        <div class="p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <h3 class="text-sm font-extrabold text-slate-900 uppercase tracking-wider">
                 <i class="fa-solid fa-user-ninja text-indigo-600 mr-2"></i> Performa & Efisiensi Tugas Kurir
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-slate-100 text-slate-600 ml-1">{{ $courierStats->total() }} Kurir</span>
             </h3>
+            @include('partials.export_buttons', ['extraQuery' => ['section' => 'couriers']])
         </div>
         <div class="overflow-x-auto">
             <table class="w-full text-left text-xs">
@@ -76,7 +100,7 @@
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 font-medium">
-                    @foreach($courierStats as $c)
+                    @forelse($courierStats as $c)
                         <tr class="hover:bg-slate-50/80 transition">
                             <td class="p-4">
                                 <div class="font-bold text-slate-900">{{ $c->name }}</div>
@@ -100,18 +124,29 @@
                                 </span>
                             </td>
                         </tr>
-                    @endforeach
+                    @empty
+                        <tr>
+                            <td colspan="5" class="p-8 text-center text-slate-400">Tidak ada data kurir sesuai filter.</td>
+                        </tr>
+                    @endforelse
                 </tbody>
             </table>
         </div>
+        @if($courierStats->hasPages())
+            <div class="p-4 border-t border-slate-100">
+                {{ $courierStats->links() }}
+            </div>
+        @endif
     </div>
 
     <!-- Section 2: Top Customer Revenue & Volume -->
     <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
-        <div class="p-6 border-b border-slate-100">
+        <div class="p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <h3 class="text-sm font-extrabold text-slate-900 uppercase tracking-wider">
                 <i class="fa-solid fa-crown text-amber-500 mr-2"></i> Rangking Customer Berdasarkan Kontribusi Omset & Volume
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-slate-100 text-slate-600 ml-1">{{ $topCustomers->total() }} Customer</span>
             </h3>
+            @include('partials.export_buttons', ['extraQuery' => ['section' => 'customers']])
         </div>
         <div class="overflow-x-auto">
             <table class="w-full text-left text-xs">
@@ -125,7 +160,7 @@
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 font-medium">
-                    @foreach($topCustomers as $cust)
+                    @forelse($topCustomers as $cust)
                         <tr class="hover:bg-slate-50/80 transition">
                             <td class="p-4">
                                 <div class="font-bold text-slate-900">{{ $cust->name }}</div>
@@ -143,10 +178,19 @@
                                 Rp {{ number_format($cust->total_spent, 0, ',', '.') }}
                             </td>
                         </tr>
-                    @endforeach
+                    @empty
+                        <tr>
+                            <td colspan="5" class="p-8 text-center text-slate-400">Tidak ada data customer sesuai filter.</td>
+                        </tr>
+                    @endforelse
                 </tbody>
             </table>
         </div>
+        @if($topCustomers->hasPages())
+            <div class="p-4 border-t border-slate-100">
+                {{ $topCustomers->links() }}
+            </div>
+        @endif
     </div>
 </div>
 @endsection

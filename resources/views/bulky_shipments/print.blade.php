@@ -63,6 +63,15 @@
             <td style="text-align: right; vertical-align: top; padding-bottom: 10px;">
                 <div class="doc-title">SURAT JALAN & NOTA PENGIRIMAN BULKY</div>
                 <div style="font-size: 14px; font-weight: bold; font-family: monospace; margin-top: 2px;">{{ $shipment->tracking_number }}</div>
+                @if($shipment->deliveryOrder)
+                    <div style="font-size: 11px; font-family: monospace;">No. SJ / DO: <strong>{{ $shipment->deliveryOrder->do_number }}</strong></div>
+                @endif
+                @if($shipment->deliveryOrder && $shipment->deliveryOrder->invoice)
+                    <div style="font-size: 11px; font-family: monospace;">No. Invoice: <strong>{{ $shipment->deliveryOrder->invoice->invoice_number }}</strong></div>
+                @endif
+                @if($shipment->deliveryOrder && $shipment->deliveryOrder->items->first() && $shipment->deliveryOrder->items->first()->account_ref)
+                    <div style="font-size: 10px; font-family: monospace;">Ref PO / Kontrak: <strong>{{ $shipment->deliveryOrder->items->first()->account_ref }}</strong></div>
+                @endif
                 <div>Tanggal: {{ $shipment->created_at->format('d/m/Y H:i') }} WIB</div>
                 <span class="badge-nego">TARIF KESEPAKATAN (HARGA NEGO / NON-PRICELIST)</span>
             </td>

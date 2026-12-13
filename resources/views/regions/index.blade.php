@@ -11,13 +11,16 @@
             <p class="text-xs text-slate-500 mt-0.5">Kelola data Provinsi, Kota/Kab, Kecamatan, Kelurahan & Kode Pos (Tambah, Edit, Hapus, Filter, Ekspor & Impor CSV).</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
+            <div id="regionExportButtonsWrap" class="inline-flex">
+                @include('partials.export_buttons', ['extraQuery' => ['tab' => $tab ?? 'provinces', 'provinces_page' => null, 'cities_page' => null, 'districts_page' => null, 'subdistricts_page' => null]])
+            </div>
             <button onclick="document.getElementById('importCsvModal').classList.remove('hidden')" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md transition">
                 <i class="fa-solid fa-file-import mr-1"></i> Import CSV Massal
             </button>
             <a href="{{ route('regions.template-csv') }}" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">
                 <i class="fa-solid fa-file-csv text-emerald-600 mr-1"></i> Template CSV
             </a>
-            <a href="{{ route('regions.export') }}" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md transition">
+            <a href="{{ route('regions.export') }}" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs shadow-md transition">
                 <i class="fa-solid fa-file-export mr-1"></i> Export All CSV
             </a>
         </div>
@@ -25,8 +28,9 @@
 
     <!-- Filter & Search Bar -->
     <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
-        <form action="{{ route('regions.index') }}" method="GET" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div>
+        <form action="{{ route('regions.index') }}" method="GET" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+            <input type="hidden" name="tab" id="activeTabInput" value="{{ $tab ?? 'provinces' }}">
+            <div class="sm:col-span-5">
                 <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Cari Wilayah / Kode Pos</label>
                 <div class="relative">
                     <input type="text" name="search" value="{{ $search }}" placeholder="Cari nama provinsi, kota, kelurahan, kode pos..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800">
@@ -34,22 +38,23 @@
                 </div>
             </div>
 
-            <div>
+            <div class="sm:col-span-3">
                 <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Saring Berdasarkan Provinsi</label>
                 <select name="province_id" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800">
                     <option value="">-- Semua Provinsi --</option>
-                    @foreach($provinces as $p)
+                    @foreach($allProvinces as $p)
                         <option value="{{ $p->id }}" {{ $provinceId == $p->id ? 'selected' : '' }}>{{ $p->name }}</option>
                     @endforeach
                 </select>
             </div>
 
-            <div class="flex items-end space-x-2">
+            <div class="sm:col-span-4 flex items-center space-x-2">
+                @include('partials.per_page_select', ['default' => 15])
                 <button type="submit" class="flex-1 py-2 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition">
-                    <i class="fa-solid fa-filter mr-1"></i> Terapkan Filter
+                    <i class="fa-solid fa-filter mr-1"></i> Filter
                 </button>
                 @if($search || $provinceId)
-                    <a href="{{ route('regions.index') }}" class="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs transition" title="Reset Filter">
+                    <a href="{{ route('regions.index', ['tab' => $tab ?? 'provinces']) }}" class="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs transition" title="Reset Filter">
                         <i class="fa-solid fa-rotate-left"></i>
                     </a>
                 @endif
@@ -60,16 +65,16 @@
     <!-- Region Data Tabs -->
     <div class="space-y-4">
         <div class="grid grid-cols-2 md:grid-cols-4 gap-3 bg-white p-2 rounded-2xl border border-slate-200/80 shadow-sm text-center text-xs font-bold">
-            <button onclick="switchTab('prov')" class="tab-btn py-2.5 rounded-xl bg-indigo-600 text-white transition" id="tab-prov">
-                Provinsi ({{ count($provinces) }})
+            <button type="button" onclick="switchTab('provinces')" class="tab-btn py-2.5 rounded-xl {{ ($tab ?? 'provinces') === 'provinces' ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100' }} transition" id="tab-prov">
+                Provinsi ({{ $provinces->total() }})
             </button>
-            <button onclick="switchTab('city')" class="tab-btn py-2.5 rounded-xl text-slate-600 hover:bg-slate-100 transition" id="tab-city">
+            <button type="button" onclick="switchTab('cities')" class="tab-btn py-2.5 rounded-xl {{ ($tab ?? 'provinces') === 'cities' ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100' }} transition" id="tab-city">
                 Kota / Kab ({{ $cities->total() }})
             </button>
-            <button onclick="switchTab('dist')" class="tab-btn py-2.5 rounded-xl text-slate-600 hover:bg-slate-100 transition" id="tab-dist">
+            <button type="button" onclick="switchTab('districts')" class="tab-btn py-2.5 rounded-xl {{ ($tab ?? 'provinces') === 'districts' ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100' }} transition" id="tab-dist">
                 Kecamatan ({{ $districts->total() }})
             </button>
-            <button onclick="switchTab('subdist')" class="tab-btn py-2.5 rounded-xl text-slate-600 hover:bg-slate-100 transition" id="tab-subdist">
+            <button type="button" onclick="switchTab('subdistricts')" class="tab-btn py-2.5 rounded-xl {{ ($tab ?? 'provinces') === 'subdistricts' ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100' }} transition" id="tab-subdist">
                 Kelurahan & Kode Pos ({{ $subdistricts->total() }})
             </button>
         </div>
@@ -94,7 +99,7 @@
         </div>
 
         <!-- Tab 1: Provinsi Table -->
-        <div id="section-prov" class="tab-section bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div id="section-prov" class="tab-section {{ ($tab ?? 'provinces') === 'provinces' ? '' : 'hidden' }} bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
             <div class="p-4 border-b border-slate-100 font-extrabold text-xs text-slate-900 uppercase tracking-wider">Daftar Provinsi Indonesia</div>
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-xs">
@@ -133,10 +138,18 @@
                     </tbody>
                 </table>
             </div>
+            <div class="p-4 border-t border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div class="text-xs text-slate-500 font-medium">
+                    Menampilkan {{ $provinces->firstItem() ?? 0 }} - {{ $provinces->lastItem() ?? 0 }} dari {{ $provinces->total() }} provinsi
+                </div>
+                <div>
+                    {{ $provinces->links() }}
+                </div>
+            </div>
         </div>
 
         <!-- Tab 2: Kota/Kab Table -->
-        <div id="section-city" class="tab-section hidden bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div id="section-city" class="tab-section {{ ($tab ?? 'provinces') === 'cities' ? '' : 'hidden' }} bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
             <div class="p-4 border-b border-slate-100 font-extrabold text-xs text-slate-900 uppercase tracking-wider">Daftar Kota & Kabupaten</div>
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-xs">
@@ -181,13 +194,18 @@
                     </tbody>
                 </table>
             </div>
-            <div class="p-4 border-t border-slate-100">
-                {{ $cities->appends(request()->query())->links() }}
+            <div class="p-4 border-t border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div class="text-xs text-slate-500 font-medium">
+                    Menampilkan {{ $cities->firstItem() ?? 0 }} - {{ $cities->lastItem() ?? 0 }} dari {{ $cities->total() }} kota/kabupaten
+                </div>
+                <div>
+                    {{ $cities->links() }}
+                </div>
             </div>
         </div>
 
         <!-- Tab 3: Kecamatan Table -->
-        <div id="section-dist" class="tab-section hidden bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div id="section-dist" class="tab-section {{ ($tab ?? 'provinces') === 'districts' ? '' : 'hidden' }} bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
             <div class="p-4 border-b border-slate-100 font-extrabold text-xs text-slate-900 uppercase tracking-wider">Daftar Kecamatan</div>
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-xs">
@@ -228,13 +246,18 @@
                     </tbody>
                 </table>
             </div>
-            <div class="p-4 border-t border-slate-100">
-                {{ $districts->appends(request()->query())->links() }}
+            <div class="p-4 border-t border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div class="text-xs text-slate-500 font-medium">
+                    Menampilkan {{ $districts->firstItem() ?? 0 }} - {{ $districts->lastItem() ?? 0 }} dari {{ $districts->total() }} kecamatan
+                </div>
+                <div>
+                    {{ $districts->links() }}
+                </div>
             </div>
         </div>
 
         <!-- Tab 4: Kelurahan & Kode Pos Table -->
-        <div id="section-subdist" class="tab-section hidden bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div id="section-subdist" class="tab-section {{ ($tab ?? 'provinces') === 'subdistricts' ? '' : 'hidden' }} bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
             <div class="p-4 border-b border-slate-100 font-extrabold text-xs text-slate-900 uppercase tracking-wider">Daftar Kelurahan & Kode Pos</div>
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-xs">
@@ -277,8 +300,13 @@
                     </tbody>
                 </table>
             </div>
-            <div class="p-4 border-t border-slate-100">
-                {{ $subdistricts->appends(request()->query())->links() }}
+            <div class="p-4 border-t border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div class="text-xs text-slate-500 font-medium">
+                    Menampilkan {{ $subdistricts->firstItem() ?? 0 }} - {{ $subdistricts->lastItem() ?? 0 }} dari {{ $subdistricts->total() }} kelurahan
+                </div>
+                <div>
+                    {{ $subdistricts->links() }}
+                </div>
             </div>
         </div>
     </div>
@@ -375,7 +403,7 @@
                 </div>
                 <select name="province_id" id="cityProvSelect" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800">
                     <option value="">-- Pilih Provinsi --</option>
-                    @foreach($provinces as $p)
+                    @foreach($allProvinces as $p)
                         <option value="{{ $p->id }}">{{ $p->name }}</option>
                     @endforeach
                 </select>
@@ -418,7 +446,7 @@
                 </div>
                 <select name="province_id" id="editCityProvSelect" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800">
                     <option value="">-- Pilih Provinsi --</option>
-                    @foreach($provinces as $p)
+                    @foreach($allProvinces as $p)
                         <option value="{{ $p->id }}">{{ $p->name }}</option>
                     @endforeach
                 </select>
@@ -595,6 +623,25 @@
 @push('scripts')
 <script>
     function switchTab(tabKey) {
+        const canonicalMap = {
+            prov: 'provinces',
+            provinces: 'provinces',
+            city: 'cities',
+            cities: 'cities',
+            dist: 'districts',
+            districts: 'districts',
+            subdist: 'subdistricts',
+            subdistricts: 'subdistricts'
+        };
+        const domMap = {
+            provinces: 'prov',
+            cities: 'city',
+            districts: 'dist',
+            subdistricts: 'subdist'
+        };
+        const canonical = canonicalMap[tabKey] || 'provinces';
+        const domKey = domMap[canonical] || 'prov';
+
         document.querySelectorAll('.tab-btn').forEach(btn => {
             btn.classList.remove('bg-indigo-600', 'text-white');
             btn.classList.add('text-slate-600', 'hover:bg-slate-100');
@@ -604,9 +651,35 @@
             sec.classList.add('hidden');
         });
 
-        document.getElementById('tab-' + tabKey).classList.remove('text-slate-600', 'hover:bg-slate-100');
-        document.getElementById('tab-' + tabKey).classList.add('bg-indigo-600', 'text-white');
-        document.getElementById('section-' + tabKey).classList.remove('hidden');
+        const tabBtn = document.getElementById('tab-' + domKey);
+        const sectionEl = document.getElementById('section-' + domKey);
+        if (tabBtn) {
+            tabBtn.classList.remove('text-slate-600', 'hover:bg-slate-100');
+            tabBtn.classList.add('bg-indigo-600', 'text-white');
+        }
+        if (sectionEl) {
+            sectionEl.classList.remove('hidden');
+        }
+
+        const tabInput = document.getElementById('activeTabInput');
+        if (tabInput) {
+            tabInput.value = canonical;
+        }
+
+        const exportWrap = document.getElementById('regionExportButtonsWrap');
+        if (exportWrap) {
+            exportWrap.querySelectorAll('a[href*="export="]').forEach(a => {
+                try {
+                    const url = new URL(a.href, window.location.origin);
+                    url.searchParams.set('tab', canonical);
+                    url.searchParams.delete('provinces_page');
+                    url.searchParams.delete('cities_page');
+                    url.searchParams.delete('districts_page');
+                    url.searchParams.delete('subdistricts_page');
+                    a.href = url.toString();
+                } catch (e) {}
+            });
+        }
     }
 
     function filterSelectOptions(inputElem, selectId) {

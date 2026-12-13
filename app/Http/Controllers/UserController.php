@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Courier;
 use App\Models\User;
+use App\Support\TableExporter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -20,8 +21,9 @@ class UserController extends Controller
 
         $search = $request->input('search');
         $role = $request->input('role');
+        $perPage = TableExporter::perPage($request, 15);
 
-        $users = User::query()
+        $query = User::query()
             ->when($search, function ($q) use ($search) {
                 $q->where(function ($sub) use ($search) {
                     $sub->where('name', 'like', "%{$search}%")
@@ -32,8 +34,42 @@ class UserController extends Controller
             ->when($role, function ($q) use ($role) {
                 $q->where('role', $role);
             })
-            ->orderBy('name')
-            ->paginate(15);
+            ->orderBy('name');
+
+        if ($request->filled('export')) {
+            $exportItems = (clone $query)->get();
+            $roleLabels = [
+                'admin' => 'Administrator',
+                'staff' => 'Staf Operasional',
+                'courier' => 'Kurir / Driver',
+                'customer' => 'Customer',
+            ];
+            $rows = [];
+            foreach ($exportItems as $i => $u) {
+                $rows[] = [
+                    $i + 1,
+                    '#' . $u->id,
+                    $u->name,
+                    $u->email,
+                    $u->phone ?? '-',
+                    $roleLabels[$u->role] ?? ucfirst((string) $u->role),
+                    $u->created_at ? $u->created_at->format('d/m/Y H:i') : '-',
+                ];
+            }
+
+            if ($export = TableExporter::handle(
+                $request->input('export'),
+                'Manajemen Pengguna Aplikasi',
+                ['No', 'ID', 'Nama Lengkap', 'Email', 'No. HP / WA', 'Peran (Role)', 'Tanggal Dibuat'],
+                $rows,
+                'manajemen_pengguna',
+                ['Pencarian' => $search, 'Peran' => $role ? ($roleLabels[$role] ?? $role) : '']
+            )) {
+                return $export;
+            }
+        }
+
+        $users = $query->paginate($perPage)->withQueryString();
 
         return view('users.index', compact('users', 'search', 'role'));
     }

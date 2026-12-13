@@ -6,6 +6,7 @@ use App\Models\City;
 use App\Models\District;
 use App\Models\Province;
 use App\Models\Subdistrict;
+use App\Support\TableExporter;
 use Illuminate\Http\Request;
 
 class RegionController extends Controller
@@ -15,26 +16,58 @@ class RegionController extends Controller
     {
         $search = $request->input('search');
         $provinceId = $request->input('province_id');
+        $perPage = TableExporter::perPage($request, 15);
 
-        $provinces = Province::withCount('cities')
-            ->when($search, function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")->orWhere('code', 'like', "%{$search}%");
+        $rawTab = strtolower((string) $request->input('tab', ''));
+        $tabMap = [
+            'prov' => 'provinces',
+            'provinces' => 'provinces',
+            'city' => 'cities',
+            'cities' => 'cities',
+            'dist' => 'districts',
+            'districts' => 'districts',
+            'subdist' => 'subdistricts',
+            'subdistricts' => 'subdistricts',
+        ];
+        if (isset($tabMap[$rawTab])) {
+            $tab = $tabMap[$rawTab];
+        } elseif ($request->filled('subdistricts_page')) {
+            $tab = 'subdistricts';
+        } elseif ($request->filled('districts_page')) {
+            $tab = 'districts';
+        } elseif ($request->filled('cities_page')) {
+            $tab = 'cities';
+        } else {
+            $tab = 'provinces';
+        }
+
+        $provincesQuery = Province::withCount('cities')
+            ->when($provinceId, function ($q) use ($provinceId) {
+                $q->where('id', $provinceId);
             })
-            ->orderBy('name')
-            ->get();
+            ->when($search, function ($q) use ($search) {
+                $q->where(function ($sub) use ($search) {
+                    $sub->where('name', 'like', "%{$search}%")
+                        ->orWhere('code', 'like', "%{$search}%");
+                });
+            })
+            ->orderBy('name');
 
-        $cities = City::with(['province'])
+        $citiesQuery = City::with(['province'])
             ->withCount('districts')
             ->when($provinceId, function ($q) use ($provinceId) {
                 $q->where('province_id', $provinceId);
             })
             ->when($search, function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")->orWhere('code', 'like', "%{$search}%");
+                $q->where(function ($sub) use ($search) {
+                    $sub->where('name', 'like', "%{$search}%")
+                        ->orWhere('code', 'like', "%{$search}%")
+                        ->orWhereHas('province', fn ($pq) => $pq->where('name', 'like', "%{$search}%"));
+                });
             })
-            ->orderBy('name')
-            ->paginate(15, ['*'], 'cities_page');
+            ->orderBy('name');
 
-        $districts = District::with(['city.province'])
+        $districtsQuery = District::with(['city.province'])
             ->withCount('subdistricts')
             ->when($provinceId, function ($q) use ($provinceId) {
                 $q->whereHas('city', function ($cq) use ($provinceId) {
@@ -42,28 +75,139 @@ class RegionController extends Controller
                 });
             })
             ->when($search, function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")->orWhere('code', 'like', "%{$search}%");
+                $q->where(function ($sub) use ($search) {
+                    $sub->where('name', 'like', "%{$search}%")
+                        ->orWhere('code', 'like', "%{$search}%")
+                        ->orWhereHas('city', fn ($cq) => $cq->where('name', 'like', "%{$search}%"));
+                });
             })
-            ->orderBy('name')
-            ->paginate(15, ['*'], 'districts_page');
+            ->orderBy('name');
 
-        $subdistricts = Subdistrict::with(['district.city.province'])
+        $subdistrictsQuery = Subdistrict::with(['district.city.province'])
             ->when($provinceId, function ($q) use ($provinceId) {
                 $q->whereHas('district.city', function ($cq) use ($provinceId) {
                     $cq->where('province_id', $provinceId);
                 });
             })
             ->when($search, function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('postal_code', 'like', "%{$search}%")
-                    ->orWhereHas('district', function ($dq) use ($search) {
-                        $dq->where('name', 'like', "%{$search}%");
-                    });
+                $q->where(function ($sub) use ($search) {
+                    $sub->where('name', 'like', "%{$search}%")
+                        ->orWhere('postal_code', 'like', "%{$search}%")
+                        ->orWhereHas('district', function ($dq) use ($search) {
+                            $dq->where('name', 'like', "%{$search}%");
+                        });
+                });
             })
-            ->orderBy('name')
-            ->paginate(15, ['*'], 'subdistricts_page');
+            ->orderBy('name');
 
-        return view('regions.index', compact('provinces', 'cities', 'districts', 'subdistricts', 'search', 'provinceId'));
+        if ($request->filled('export')) {
+            $selectedProv = $provinceId ? Province::find($provinceId) : null;
+            $baseMeta = [
+                'Pencarian' => $search,
+                'Provinsi' => $selectedProv ? $selectedProv->name : '',
+            ];
+
+            if ($tab === 'cities') {
+                $items = (clone $citiesQuery)->get();
+                $rows = [];
+                foreach ($items as $i => $c) {
+                    $rows[] = [
+                        $i + 1,
+                        $c->code ?? '-',
+                        $c->name,
+                        $c->type,
+                        $c->province ? $c->province->name : '-',
+                        (int) ($c->districts_count ?? 0) . ' Kecamatan',
+                    ];
+                }
+                if ($export = TableExporter::handle(
+                    $request->input('export'),
+                    'Master Wilayah - Kota & Kabupaten',
+                    ['No', 'Kode', 'Nama Kota / Kabupaten', 'Jenis', 'Provinsi', 'Jumlah Kecamatan'],
+                    $rows,
+                    'master_wilayah_kota',
+                    array_merge(['Tab' => 'Kota / Kabupaten'], $baseMeta)
+                )) {
+                    return $export;
+                }
+            } elseif ($tab === 'districts') {
+                $items = (clone $districtsQuery)->get();
+                $rows = [];
+                foreach ($items as $i => $d) {
+                    $rows[] = [
+                        $i + 1,
+                        $d->code ?? '-',
+                        $d->name,
+                        $d->city ? $d->city->name : '-',
+                        $d->city && $d->city->province ? $d->city->province->name : '-',
+                        (int) ($d->subdistricts_count ?? 0) . ' Kelurahan',
+                    ];
+                }
+                if ($export = TableExporter::handle(
+                    $request->input('export'),
+                    'Master Wilayah - Kecamatan',
+                    ['No', 'Kode', 'Nama Kecamatan', 'Kota / Kabupaten', 'Provinsi', 'Jumlah Kelurahan'],
+                    $rows,
+                    'master_wilayah_kecamatan',
+                    array_merge(['Tab' => 'Kecamatan'], $baseMeta)
+                )) {
+                    return $export;
+                }
+            } elseif ($tab === 'subdistricts') {
+                $items = (clone $subdistrictsQuery)->get();
+                $rows = [];
+                foreach ($items as $i => $sd) {
+                    $rows[] = [
+                        $i + 1,
+                        $sd->name,
+                        $sd->postal_code ?? '-',
+                        $sd->district ? $sd->district->name : '-',
+                        $sd->district && $sd->district->city ? $sd->district->city->name : '-',
+                        $sd->district && $sd->district->city && $sd->district->city->province ? $sd->district->city->province->name : '-',
+                    ];
+                }
+                if ($export = TableExporter::handle(
+                    $request->input('export'),
+                    'Master Wilayah - Kelurahan & Kode Pos',
+                    ['No', 'Nama Kelurahan', 'Kode Pos', 'Kecamatan', 'Kota / Kabupaten', 'Provinsi'],
+                    $rows,
+                    'master_wilayah_kelurahan',
+                    array_merge(['Tab' => 'Kelurahan & Kode Pos'], $baseMeta)
+                )) {
+                    return $export;
+                }
+            } else {
+                $items = (clone $provincesQuery)->get();
+                $rows = [];
+                foreach ($items as $i => $p) {
+                    $rows[] = [
+                        $i + 1,
+                        $p->code ?? '-',
+                        $p->name,
+                        (int) ($p->cities_count ?? 0) . ' Kota/Kab',
+                    ];
+                }
+                if ($export = TableExporter::handle(
+                    $request->input('export'),
+                    'Master Wilayah - Provinsi Indonesia',
+                    ['No', 'Kode Provinsi', 'Nama Provinsi', 'Jumlah Kota / Kabupaten'],
+                    $rows,
+                    'master_wilayah_provinsi',
+                    array_merge(['Tab' => 'Provinsi'], $baseMeta)
+                )) {
+                    return $export;
+                }
+            }
+        }
+
+        $allProvinces = Province::orderBy('name')->get();
+
+        $provinces = $provincesQuery->paginate($perPage, ['*'], 'provinces_page')->withQueryString()->appends(['tab' => 'provinces']);
+        $cities = $citiesQuery->paginate($perPage, ['*'], 'cities_page')->withQueryString()->appends(['tab' => 'cities']);
+        $districts = $districtsQuery->paginate($perPage, ['*'], 'districts_page')->withQueryString()->appends(['tab' => 'districts']);
+        $subdistricts = $subdistrictsQuery->paginate($perPage, ['*'], 'subdistricts_page')->withQueryString()->appends(['tab' => 'subdistricts']);
+
+        return view('regions.index', compact('provinces', 'allProvinces', 'cities', 'districts', 'subdistricts', 'search', 'provinceId', 'tab'));
     }
 
     // Export Master Wilayah & Kode Pos to CSV

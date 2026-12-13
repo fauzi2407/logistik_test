@@ -10,7 +10,8 @@
             <h2 class="text-xl font-extrabold text-slate-900 tracking-tight">Manajemen Menu & Navigasi Aplikasi</h2>
             <p class="text-xs text-slate-500 mt-0.5">Kelola daftar menu, icon FontAwesome, route name, dan urutan tampil sidebar.</p>
         </div>
-        <div class="flex items-center space-x-2">
+        <div class="flex flex-wrap items-center gap-2">
+            @include('partials.export_buttons')
             <a href="{{ route('roles.index') }}" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">
                 <i class="fa-solid fa-shield-halved mr-1.5"></i> Kelola Role & Hak Akses
             </a>
@@ -20,13 +21,41 @@
         </div>
     </div>
 
+    <!-- Filter & Search Bar -->
+    <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+        <form action="{{ route('menus.index') }}" method="GET" class="flex flex-col md:flex-row items-stretch md:items-center gap-3">
+            <div class="relative flex-1 w-full">
+                <input type="text" name="search" value="{{ $search ?? '' }}" placeholder="Cari judul menu, route name, atau icon..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800">
+                <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs"></i>
+            </div>
+            <div class="w-full md:w-44">
+                <select name="is_active" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800">
+                    <option value="">-- Semua Status --</option>
+                    <option value="1" {{ ($isActive ?? '') === '1' ? 'selected' : '' }}>Aktif</option>
+                    <option value="0" {{ ($isActive ?? '') === '0' ? 'selected' : '' }}>Non-Aktif</option>
+                </select>
+            </div>
+            <div class="flex items-center space-x-2 w-full md:w-auto">
+                @include('partials.per_page_select', ['default' => 15])
+                <button type="submit" class="py-2 px-5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition flex-1 md:flex-none">
+                    <i class="fa-solid fa-filter mr-1"></i> Filter
+                </button>
+                @if(!empty($search) || ($isActive !== null && $isActive !== ''))
+                    <a href="{{ route('menus.index') }}" class="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs transition" title="Reset Filter">
+                        <i class="fa-solid fa-rotate-left"></i>
+                    </a>
+                @endif
+            </div>
+        </form>
+    </div>
+
     <!-- Menus Table -->
     <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
         <div class="p-4 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
             <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider">
                 <i class="fa-solid fa-list text-indigo-600 mr-2"></i> Daftar Struktur Menu Active
             </h3>
-            <span class="text-xs font-bold text-slate-500">Total: {{ count($menus) }} Menu</span>
+            <span class="text-xs font-bold text-slate-500">Total: {{ $menus->total() }} Menu</span>
         </div>
 
         <div class="overflow-x-auto">
@@ -82,6 +111,14 @@
                     @endforelse
                 </tbody>
             </table>
+        </div>
+        <div class="p-4 border-t border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="text-xs text-slate-500 font-medium">
+                Menampilkan {{ $menus->firstItem() ?? 0 }} - {{ $menus->lastItem() ?? 0 }} dari {{ $menus->total() }} menu
+            </div>
+            <div>
+                {{ $menus->links() }}
+            </div>
         </div>
     </div>
 </div>

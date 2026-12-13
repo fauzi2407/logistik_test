@@ -10,6 +10,7 @@ use App\Models\DeliveryOrderItem;
 use App\Models\Shipment;
 use App\Models\ShipmentTrackingLog;
 use App\Models\Tariff;
+use App\Support\TableExporter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -28,19 +29,32 @@ class DeliveryOrderController extends Controller
     {
         $search = $request->input('search');
         $status = $request->input('status');
+        $startDate = $request->input('start_date');
+        $endDate = $request->input('end_date');
+        $perPage = TableExporter::perPage($request, 15);
         $loggedInCustomer = $this->getLoggedInCustomer();
 
-        $deliveryOrders = DeliveryOrder::with(['customer', 'items', 'shipment.originHub', 'shipments.originHub'])
+        $query = DeliveryOrder::with(['customer', 'items', 'shipment.originHub', 'shipments.originHub'])
             ->when($loggedInCustomer, function ($q) use ($loggedInCustomer) {
                 $q->where('customer_id', $loggedInCustomer->id);
             })
             ->when($search, function ($q, $search) {
-                $q->where('do_number', 'like', "%{$search}%")
-                    ->orWhereHas('items', function ($iq) use ($search) {
-                        $iq->where('recipient_name', 'like', "%{$search}%")
-                            ->orWhere('recipient_city', 'like', "%{$search}%")
-                            ->orWhere('account_ref', 'like', "%{$search}%");
-                    });
+                $q->where(function ($sub) use ($search) {
+                    $sub->where('do_number', 'like', "%{$search}%")
+                        ->orWhere('sender_name', 'like', "%{$search}%")
+                        ->orWhere('sender_city', 'like', "%{$search}%")
+                        ->orWhere('recipient_name', 'like', "%{$search}%")
+                        ->orWhere('recipient_city', 'like', "%{$search}%")
+                        ->orWhereHas('customer', function ($cq) use ($search) {
+                            $cq->where('name', 'like', "%{$search}%")
+                                ->orWhere('company_name', 'like', "%{$search}%");
+                        })
+                        ->orWhereHas('items', function ($iq) use ($search) {
+                            $iq->where('recipient_name', 'like', "%{$search}%")
+                                ->orWhere('recipient_city', 'like', "%{$search}%")
+                                ->orWhere('account_ref', 'like', "%{$search}%");
+                        });
+                });
             })
             ->when($status, function ($q, $status) {
                 if ($status === 'completed' || $status === 'komplit') {
@@ -49,10 +63,52 @@ class DeliveryOrderController extends Controller
                     $q->where('status', $status);
                 }
             })
-            ->latest()
-            ->paginate(10);
+            ->when($startDate, fn($q, $d) => $q->whereDate('order_date', '>=', $d))
+            ->when($endDate, fn($q, $d) => $q->whereDate('order_date', '<=', $d))
+            ->latest();
 
-        return view('delivery_orders.index', compact('deliveryOrders', 'search', 'status'));
+        $exportFormat = $request->input('export');
+        if ($exportFormat && in_array(strtolower(trim((string) $exportFormat)), ['excel', 'pdf'], true)) {
+            $rows = [];
+            foreach ((clone $query)->get() as $idx => $do) {
+                $hub = $do->origin_hub;
+                $hubLabel = $hub ? ('Hub ' . $hub->name . ' (' . $hub->city . ')') : ('Hub ' . ($do->sender_city ?? '-'));
+                $rows[] = [
+                    $idx + 1,
+                    $do->do_number,
+                    $do->order_date ? $do->order_date->format('d/m/Y') : '-',
+                    $do->customer ? $do->customer->name : $do->sender_name,
+                    $do->sender_city ?? '-',
+                    $hubLabel,
+                    $do->recipient_name ?? '-',
+                    $do->recipient_city ?? '-',
+                    count($do->items) . ' Item',
+                    strtoupper((string) $do->status),
+                    $do->notes ?? '-',
+                ];
+            }
+
+            if ($export = TableExporter::handle(
+                $exportFormat,
+                'Daftar Delivery Order (Surat Jalan)',
+                ['No', 'No. DO', 'Tgl Order', 'Customer Pengirim', 'Kota Asal', 'Hub Origin', 'Penerima', 'Kota Tujuan', 'Jumlah Item', 'Status', 'Catatan'],
+                $rows,
+                'delivery_orders',
+                [
+                    'Pencarian' => $search,
+                    'Status' => $status ? strtoupper($status) : null,
+                    'Dari Tanggal' => $startDate ? date('d/m/Y', strtotime($startDate)) : null,
+                    'Sampai Tanggal' => $endDate ? date('d/m/Y', strtotime($endDate)) : null,
+                ],
+                'landscape'
+            )) {
+                return $export;
+            }
+        }
+
+        $deliveryOrders = $query->paginate($perPage)->withQueryString();
+
+        return view('delivery_orders.index', compact('deliveryOrders', 'search', 'status', 'startDate', 'endDate'));
     }
 
     public function create()

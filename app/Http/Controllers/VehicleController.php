@@ -6,6 +6,7 @@ use App\Models\ChartOfAccount;
 use App\Models\JournalEntry;
 use App\Models\JournalEntryItem;
 use App\Models\Vehicle;
+use App\Support\TableExporter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -15,17 +16,68 @@ class VehicleController extends Controller
     public function index(Request $request)
     {
         $search = $request->input('search');
-        $vehicles = Vehicle::withCount('couriers')
+        $status = $request->input('status');
+        $vehicleType = $request->input('vehicle_type');
+        $perPage = TableExporter::perPage($request, 15);
+
+        $query = Vehicle::withCount('couriers')
             ->with('journalEntry')
             ->when($search, function ($q) use ($search) {
-                $q->where('plate_number', 'like', "%{$search}%")
-                  ->orWhere('vehicle_type', 'like', "%{$search}%")
-                  ->orWhere('ownership_type', 'like', "%{$search}%")
-                  ->orWhere('status', 'like', "%{$search}%");
+                $q->where(function ($sub) use ($search) {
+                    $sub->where('plate_number', 'like', "%{$search}%")
+                        ->orWhere('vehicle_type', 'like', "%{$search}%")
+                        ->orWhere('ownership_type', 'like', "%{$search}%")
+                        ->orWhere('status', 'like', "%{$search}%");
+                });
             })
-            ->latest()
-            ->paginate(10)
-            ->withQueryString();
+            ->when($status, function ($q) use ($status) {
+                $q->where('status', $status);
+            })
+            ->when($vehicleType, function ($q) use ($vehicleType) {
+                $q->where('vehicle_type', $vehicleType);
+            })
+            ->latest();
+
+        if ($request->filled('export')) {
+            $exportItems = (clone $query)->get();
+            $rows = [];
+            foreach ($exportItems as $i => $v) {
+                $rows[] = [
+                    $i + 1,
+                    $v->plate_number,
+                    $v->vehicle_type,
+                    $v->ownership_type === 'company' ? 'Milik Perusahaan (Aset)' : 'Milik Sendiri (Pribadi Kurir)',
+                    $v->ownership_type === 'company' ? 'Rp ' . number_format((float) ($v->asset_value ?? 0), 0, ',', '.') : '-',
+                    $v->journalEntry ? $v->journalEntry->journal_number : '-',
+                    number_format((float) $v->capacity_kg, 0, ',', '.') . ' kg',
+                    (int) ($v->couriers_count ?? 0) . ' Kurir',
+                    strtoupper(str_replace('_', ' ', (string) $v->status)),
+                ];
+            }
+
+            if ($export = TableExporter::handle(
+                $request->input('export'),
+                'Master Armada Kendaraan & Aset',
+                ['No', 'Plat Nomor', 'Jenis Kendaraan', 'Kepemilikan', 'Nilai Aset', 'No. Jurnal', 'Kapasitas', 'Kurir', 'Status'],
+                $rows,
+                'master_armada',
+                [
+                    'Pencarian' => $search,
+                    'Status' => $status ? strtoupper(str_replace('_', ' ', $status)) : '',
+                    'Jenis Kendaraan' => $vehicleType,
+                ]
+            )) {
+                return $export;
+            }
+        }
+
+        $vehicles = $query->paginate($perPage)->withQueryString();
+
+        $vehicleTypes = Vehicle::whereNotNull('vehicle_type')
+            ->where('vehicle_type', '!=', '')
+            ->distinct()
+            ->orderBy('vehicle_type')
+            ->pluck('vehicle_type');
 
         $fundingAccounts = ChartOfAccount::where('is_active', true)
             ->whereIn('account_type', ['Asset', 'Equity', 'Liability'])
@@ -33,7 +85,7 @@ class VehicleController extends Controller
             ->orderBy('account_code')
             ->get();
 
-        return view('vehicles.index', compact('vehicles', 'fundingAccounts', 'search'));
+        return view('vehicles.index', compact('vehicles', 'fundingAccounts', 'vehicleTypes', 'search', 'status', 'vehicleType'));
     }
 
     public function store(Request $request)

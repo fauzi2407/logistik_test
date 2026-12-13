@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\AppNotification;
 use App\Models\Courier;
 use App\Models\CourierCashAdvance;
+use App\Support\TableExporter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -22,13 +23,45 @@ class CourierCashAdvanceController extends Controller
     public function index(Request $request)
     {
         $loggedInCourier = $this->getLoggedInCourier();
+        $perPage = TableExporter::perPage($request, 15);
 
         // 1. Courier View: Only view own cash advances
         if ($loggedInCourier) {
-            $advances = CourierCashAdvance::with(['approver', 'payroll'])
+            $courierQuery = CourierCashAdvance::with(['approver', 'payroll'])
                 ->where('courier_id', $loggedInCourier->id)
-                ->latest()
-                ->get();
+                ->latest();
+
+            $exportFormat = $request->input('export');
+            if ($exportFormat && in_array(strtolower(trim((string) $exportFormat)), ['excel', 'pdf'], true)) {
+                $rows = [];
+                foreach ((clone $courierQuery)->get() as $idx => $adv) {
+                    $rows[] = [
+                        $idx + 1,
+                        $adv->advance_number,
+                        $adv->request_date ? \Carbon\Carbon::parse($adv->request_date)->format('d/m/Y') : ($adv->created_at ? $adv->created_at->format('d/m/Y') : '-'),
+                        'Rp ' . number_format((float) $adv->amount, 0, ',', '.'),
+                        $adv->reason ?? '-',
+                        $adv->status_label ?? strtoupper((string) $adv->status),
+                        $adv->approver ? $adv->approver->name : '-',
+                        $adv->approval_notes ?? '-',
+                        $adv->payroll ? $adv->payroll->payroll_code : '-',
+                    ];
+                }
+
+                if ($export = TableExporter::handle(
+                    $exportFormat,
+                    'Riwayat Kasbon Kurir - ' . $loggedInCourier->name,
+                    ['No', 'No. Kasbon', 'Tanggal', 'Nominal', 'Keperluan', 'Status', 'Approver', 'Catatan Approval', 'Slip Gaji'],
+                    $rows,
+                    'kasbon_kurir_' . $loggedInCourier->courier_code,
+                    ['Kurir' => $loggedInCourier->name . ' (' . $loggedInCourier->courier_code . ')'],
+                    'landscape'
+                )) {
+                    return $export;
+                }
+            }
+
+            $advances = $courierQuery->get();
 
             $totalRequested = $advances->sum('amount');
             $totalPending = $advances->where('status', 'pending')->sum('amount');
@@ -77,7 +110,49 @@ class CourierCashAdvanceController extends Controller
             });
         }
 
-        $advances = $query->latest()->paginate(15)->withQueryString();
+        $exportFormat = $request->input('export');
+        if ($exportFormat && in_array(strtolower(trim((string) $exportFormat)), ['excel', 'pdf'], true)) {
+            $rows = [];
+            foreach ((clone $query)->latest()->get() as $idx => $adv) {
+                $rows[] = [
+                    $idx + 1,
+                    $adv->advance_number,
+                    $adv->request_date ? \Carbon\Carbon::parse($adv->request_date)->format('d/m/Y') : ($adv->created_at ? $adv->created_at->format('d/m/Y') : '-'),
+                    $adv->courier->courier_code ?? '-',
+                    $adv->courier->name ?? '-',
+                    $adv->courier->branchHub->name ?? 'Hub Utama',
+                    'Rp ' . number_format((float) $adv->amount, 0, ',', '.'),
+                    $adv->reason ?? '-',
+                    $adv->status_label ?? strtoupper((string) $adv->status),
+                    $adv->approver ? $adv->approver->name : '-',
+                    $adv->approved_at ? \Carbon\Carbon::parse($adv->approved_at)->format('d/m/Y') : '-',
+                    $adv->approval_notes ?? '-',
+                    $adv->payroll ? $adv->payroll->payroll_code : '-',
+                ];
+            }
+
+            $selectedCourierName = ($request->filled('courier_id') && $request->courier_id !== 'all')
+                ? (Courier::find($request->courier_id)?->name)
+                : null;
+
+            if ($export = TableExporter::handle(
+                $exportFormat,
+                'Daftar Kasbon & Pinjaman Kurir',
+                ['No', 'No. Kasbon', 'Tanggal', 'Kode Kurir', 'Nama Kurir', 'Hub', 'Nominal', 'Keperluan', 'Status', 'Approver', 'Tgl Approval', 'Catatan Approval', 'Slip Gaji'],
+                $rows,
+                'kasbon_kurir',
+                [
+                    'Pencarian' => $request->input('search'),
+                    'Status' => ($request->filled('status') && $request->status !== 'all') ? strtoupper($request->status) : null,
+                    'Kurir' => $selectedCourierName,
+                ],
+                'landscape'
+            )) {
+                return $export;
+            }
+        }
+
+        $advances = $query->latest()->paginate($perPage)->withQueryString();
 
         // Stats calculations
         $statTotalPending = CourierCashAdvance::where('status', 'pending')->count();

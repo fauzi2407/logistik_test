@@ -5,27 +5,48 @@
 @section('content')
 <div class="space-y-6">
     <!-- Header Bar -->
-    <div class="p-6 rounded-2xl bg-white border border-slate-200/80 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-        <div>
-            <h2 class="text-xl font-extrabold text-slate-900 tracking-tight">Manajemen Penggajian & Komisi Kurir</h2>
-            <p class="text-xs text-slate-500 mt-0.5">Perhitungan otomatis gaji komisi kurir berdasarkan (Komisi x Jumlah Paket Terantar Sukses) per bulan.</p>
+    <div class="p-6 rounded-2xl bg-white border border-slate-200/80 shadow-sm space-y-4">
+        <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div>
+                <h2 class="text-xl font-extrabold text-slate-900 tracking-tight">Manajemen Penggajian & Komisi Kurir</h2>
+                <p class="text-xs text-slate-500 mt-0.5">Perhitungan otomatis gaji komisi kurir berdasarkan (Komisi x Jumlah Paket Terantar Sukses) per bulan.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                @include('partials.export_buttons')
+            </div>
         </div>
 
-        <!-- Filter Period Form -->
-        <form action="{{ route('courier-payrolls.index') }}" method="GET" class="flex items-center space-x-2">
-            <select name="month" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-800">
+        <!-- Filter Period & Search Form -->
+        <form action="{{ route('courier-payrolls.index') }}" method="GET" class="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100 text-xs">
+            <div class="relative flex-1 min-w-[200px]">
+                <input type="text" name="search" value="{{ $search ?? '' }}" placeholder="Cari nama kurir, kode kurir, hub..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 font-semibold text-slate-800">
+                <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400"></i>
+            </div>
+            <select name="month" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800">
                 @foreach($monthsList as $num => $name)
                     <option value="{{ $num }}" {{ $month == $num ? 'selected' : '' }}>{{ $name }}</option>
                 @endforeach
             </select>
-            <select name="year" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-800">
+            <select name="year" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800">
                 @for($y = date('Y'); $y >= 2024; $y--)
                     <option value="{{ $y }}" {{ $year == $y ? 'selected' : '' }}>{{ $y }}</option>
                 @endfor
             </select>
+            <select name="status" onchange="this.form.submit()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800">
+                <option value="">Semua Status</option>
+                <option value="draft" {{ ($statusFilter ?? '') === 'draft' ? 'selected' : '' }}>Draft</option>
+                <option value="approved" {{ ($statusFilter ?? '') === 'approved' ? 'selected' : '' }}>Approved</option>
+                <option value="paid" {{ ($statusFilter ?? '') === 'paid' ? 'selected' : '' }}>Paid (Lunas)</option>
+            </select>
+            @include('partials.per_page_select', ['default' => 15])
             <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md transition">
                 <i class="fa-solid fa-filter mr-1"></i> Tampilkan
             </button>
+            @if(!empty($search) || !empty($statusFilter))
+                <a href="{{ route('courier-payrolls.index', ['month' => $month, 'year' => $year]) }}" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs transition" title="Reset Filter">
+                    <i class="fa-solid fa-rotate-left"></i>
+                </a>
+            @endif
         </form>
     </div>
 
@@ -67,7 +88,7 @@
         <div class="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-sm flex items-center justify-between">
             <div>
                 <div class="text-xs text-slate-400 font-extrabold uppercase tracking-wider">Status Pembayaran</div>
-                <div class="text-2xl font-black text-slate-900 mt-1">{{ $totalPaidCount }} / {{ count($payrollsData) }} Paid</div>
+                <div class="text-2xl font-black text-slate-900 mt-1">{{ $totalPaidCount }} / {{ $totalCouriersCount ?? $payrollsData->total() }} Paid</div>
                 <div class="text-[11px] text-slate-500 mt-0.5">Kurir Sudah Dibayar</div>
             </div>
             <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl font-bold">
@@ -207,6 +228,11 @@
                 </tbody>
             </table>
         </div>
+        @if($payrollsData->hasPages())
+            <div class="p-4 border-t border-slate-100">
+                {{ $payrollsData->links() }}
+            </div>
+        @endif
     </div>
 </div>
 @endsection

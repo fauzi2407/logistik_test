@@ -10,20 +10,31 @@
             <h2 class="text-xl font-extrabold text-slate-900 tracking-tight">Laporan Neraca Keuangan (Balance Sheet)</h2>
             <p class="text-xs text-slate-500 mt-0.5">Ringkasan posisi Aset (Aktiva), Kewajiban (Pasiva), & Modal Perusahaan.</p>
         </div>
-        <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-slate-900 text-white font-bold text-xs shadow-md transition">
-            <i class="fa-solid fa-print mr-1.5"></i> Cetak Neraca
-        </button>
+        <div class="flex flex-wrap items-center gap-2">
+            @include('partials.export_buttons')
+            <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-slate-900 text-white font-bold text-xs shadow-md transition">
+                <i class="fa-solid fa-print mr-1.5"></i> Cetak Neraca
+            </button>
+        </div>
     </div>
 
     <!-- Filter Form -->
-    <form action="{{ route('accounting.balance-sheet.index') }}" method="GET" class="p-4 bg-white rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between text-xs font-bold">
-        <div class="flex items-center space-x-2">
+    <form action="{{ route('accounting.balance-sheet.index') }}" method="GET" class="p-4 bg-white rounded-2xl border border-slate-200/80 shadow-sm flex flex-wrap items-center justify-between gap-3 text-xs font-bold">
+        <div class="flex flex-wrap items-center gap-2">
             <span class="text-slate-500">Posisi Per Tanggal:</span>
-            <input type="date" name="as_of_date" value="{{ $asOfDate }}" class="px-3 py-1.5 rounded-xl border border-slate-300">
+            <input type="date" name="as_of_date" value="{{ $asOfDate }}" class="px-3 py-2 rounded-xl border border-slate-300">
         </div>
-        <button type="submit" class="px-4 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold transition">
-            <i class="fa-solid fa-filter mr-1"></i> Tampilkan Neraca
-        </button>
+        <div class="flex flex-wrap items-center gap-2">
+            <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari kode / nama akun..." class="px-3 py-2 rounded-xl border border-slate-300 w-56">
+            <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold transition">
+                <i class="fa-solid fa-filter mr-1"></i> Tampilkan Neraca
+            </button>
+            @if(request()->filled('search') || request()->filled('as_of_date'))
+                <a href="{{ route('accounting.balance-sheet.index') }}" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold transition">
+                    Reset
+                </a>
+            @endif
+        </div>
     </form>
 
     <!-- Balance Status Banner -->

@@ -10,16 +10,19 @@
             <h2 class="text-xl font-extrabold text-slate-900 tracking-tight">Manajemen Pengguna Aplikasi (User Management)</h2>
             <p class="text-xs text-slate-500 mt-0.5">Kelola akun pengguna aplikasi logistik untuk role Administrator, Staf Operasional, Kurir, dan Customer.</p>
         </div>
-        <button onclick="document.getElementById('newUserModal').classList.remove('hidden')" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md shadow-indigo-600/30 transition flex items-center justify-center space-x-1.5">
-            <i class="fa-solid fa-user-plus"></i>
-            <span>+ Tambah Pengguna Baru</span>
-        </button>
+        <div class="flex flex-wrap items-center gap-2">
+            @include('partials.export_buttons')
+            <button onclick="document.getElementById('newUserModal').classList.remove('hidden')" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md shadow-indigo-600/30 transition flex items-center justify-center space-x-1.5">
+                <i class="fa-solid fa-user-plus"></i>
+                <span>+ Tambah Pengguna Baru</span>
+            </button>
+        </div>
     </div>
 
     <!-- Filter & Search Bar -->
     <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
-        <form action="{{ route('users.index') }}" method="GET" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div>
+        <form action="{{ route('users.index') }}" method="GET" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+            <div class="sm:col-span-5">
                 <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Cari Pengguna</label>
                 <div class="relative">
                     <input type="text" name="search" value="{{ $search }}" placeholder="Cari nama, email, no. HP..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800">
@@ -27,7 +30,7 @@
                 </div>
             </div>
 
-            <div>
+            <div class="sm:col-span-3">
                 <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Saring Berdasarkan Peran (Role)</label>
                 <select name="role" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800">
                     <option value="">-- Semua Peran --</option>
@@ -38,9 +41,10 @@
                 </select>
             </div>
 
-            <div class="flex items-end space-x-2">
+            <div class="sm:col-span-4 flex items-center space-x-2">
+                @include('partials.per_page_select', ['default' => 15])
                 <button type="submit" class="flex-1 py-2 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition">
-                    <i class="fa-solid fa-filter mr-1"></i> Terapkan Filter
+                    <i class="fa-solid fa-filter mr-1"></i> Filter
                 </button>
                 @if($search || $role)
                     <a href="{{ route('users.index') }}" class="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs transition" title="Reset Filter">
@@ -132,8 +136,13 @@
                 </tbody>
             </table>
         </div>
-        <div class="p-4 border-t border-slate-100">
-            {{ $users->appends(request()->query())->links() }}
+        <div class="p-4 border-t border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="text-xs text-slate-500 font-medium">
+                Menampilkan {{ $users->firstItem() ?? 0 }} - {{ $users->lastItem() ?? 0 }} dari {{ $users->total() }} pengguna
+            </div>
+            <div>
+                {{ $users->links() }}
+            </div>
         </div>
     </div>
 </div>
@@ -237,18 +246,22 @@
                 </select>
             </div>
 
-            <div class="p-3 bg-amber-50 rounded-xl border border-amber-200/80 text-[11px] text-amber-800">
-                <i class="fa-solid fa-circle-info text-amber-600 mr-1"></i> Kosongkan password di bawah jika Anda tidak ingin mengubah password pengguna ini.
+            <div class="p-3 bg-amber-50 rounded-xl border border-amber-200/80 text-[11px] text-amber-800 flex items-center justify-between gap-2">
+                <label class="inline-flex items-center space-x-2 cursor-pointer font-bold">
+                    <input type="checkbox" id="toggleEditPassword" onchange="toggleEditPasswordFields(this.checked)" class="rounded border-amber-400 text-amber-600 focus:ring-amber-500">
+                    <span>Ubah Password Pengguna Ini</span>
+                </label>
+                <span class="text-[10px] text-amber-700">Centang hanya jika ingin ganti password</span>
             </div>
 
-            <div class="grid grid-cols-2 gap-2">
+            <div id="editPasswordFieldsWrap" class="grid grid-cols-2 gap-2 hidden">
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Password Baru (Opsional)</label>
-                    <input type="password" name="password" id="editUserPassword" autocomplete="new-password" placeholder="Password baru..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800">
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Password Baru *</label>
+                    <input type="password" name="password" id="editUserPassword" disabled autocomplete="new-password" placeholder="Min 6 karakter..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800">
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Konfirmasi Password</label>
-                    <input type="password" name="password_confirmation" id="editUserPasswordConfirmation" autocomplete="new-password" placeholder="Ulangi password..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800">
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Konfirmasi Password *</label>
+                    <input type="password" name="password_confirmation" id="editUserPasswordConfirmation" disabled autocomplete="new-password" placeholder="Ulangi password..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800">
                 </div>
             </div>
 
@@ -262,14 +275,35 @@
 
 @push('scripts')
 <script>
+    function toggleEditPasswordFields(enabled) {
+        const wrap = document.getElementById('editPasswordFieldsWrap');
+        const pwd = document.getElementById('editUserPassword');
+        const pwdConf = document.getElementById('editUserPasswordConfirmation');
+        if (enabled) {
+            wrap.classList.remove('hidden');
+            pwd.disabled = false;
+            pwdConf.disabled = false;
+            pwd.required = true;
+            pwdConf.required = true;
+        } else {
+            wrap.classList.add('hidden');
+            pwd.value = '';
+            pwdConf.value = '';
+            pwd.disabled = true;
+            pwdConf.disabled = true;
+            pwd.required = false;
+            pwdConf.required = false;
+        }
+    }
+
     function openEditUserModal(id, name, email, phone, role) {
-        document.getElementById('editUserForm').action = "{{ url('/users') }}/" + id;
+        document.getElementById('editUserForm').action = "/users/" + id;
         document.getElementById('editUserName').value = name || '';
         document.getElementById('editUserEmail').value = email || '';
         document.getElementById('editUserPhone').value = phone || '';
         document.getElementById('editUserRole').value = role || 'staff';
-        document.getElementById('editUserPassword').value = '';
-        document.getElementById('editUserPasswordConfirmation').value = '';
+        document.getElementById('toggleEditPassword').checked = false;
+        toggleEditPasswordFields(false);
         document.getElementById('editUserModal').classList.remove('hidden');
     }
 </script>

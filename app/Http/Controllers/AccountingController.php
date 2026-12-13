@@ -7,7 +7,9 @@ use App\Models\ChartOfAccount;
 use App\Models\FiscalYearClosing;
 use App\Models\JournalEntry;
 use App\Models\JournalEntryItem;
+use App\Support\TableExporter;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
@@ -16,13 +18,64 @@ class AccountingController extends Controller
     // ==========================================
     // 1. MASTER CHART OF ACCOUNTS (COA)
     // ==========================================
-    public function coaIndex()
+    public function coaIndex(Request $request)
     {
-        $accounts = ChartOfAccount::with('parent')
-            ->orderBy('account_code')
-            ->get();
+        $search = trim((string) $request->input('search', ''));
+        $type = trim((string) $request->input('type', ''));
 
-        return view('accounting.coa.index', compact('accounts'));
+        $query = ChartOfAccount::with('parent')
+            ->orderBy('account_code');
+
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('account_code', 'like', "%{$search}%")
+                  ->orWhere('account_name', 'like', "%{$search}%")
+                  ->orWhere('description', 'like', "%{$search}%");
+            });
+        }
+
+        if ($type !== '') {
+            $query->where('account_type', $type);
+        }
+
+        if ($request->filled('export')) {
+            $exportAccounts = (clone $query)->get();
+            $headers = ['Kode Akun', 'Nama Akun COA', 'Akun Induk', 'Tipe Akun', 'Saldo Normal', 'Keterangan', 'Status'];
+            $rows = $exportAccounts->map(function ($acc) {
+                return [
+                    $acc->account_code,
+                    $acc->account_name,
+                    $acc->parent ? ($acc->parent->account_code . ' - ' . $acc->parent->account_name) : '-',
+                    $acc->account_type,
+                    $acc->normal_balance,
+                    $acc->description ?: '-',
+                    $acc->is_active ? 'Aktif' : 'Non-Aktif',
+                ];
+            })->all();
+
+            $exportResponse = TableExporter::handle(
+                $request->input('export'),
+                'Master Chart of Accounts (COA)',
+                $headers,
+                $rows,
+                'master_coa',
+                [
+                    'Pencarian' => $search,
+                    'Tipe Akun' => $type,
+                ],
+                'landscape'
+            );
+
+            if ($exportResponse !== null) {
+                return $exportResponse;
+            }
+        }
+
+        $perPage = TableExporter::perPage($request, 15);
+        $accounts = $query->paginate($perPage)->withQueryString();
+        $allAccounts = ChartOfAccount::orderBy('account_code')->get();
+
+        return view('accounting.coa.index', compact('accounts', 'allAccounts'));
     }
 
     public function coaStore(Request $request)
@@ -79,23 +132,95 @@ class AccountingController extends Controller
     public function initialBalancesIndex(Request $request)
     {
         $year = (int) $request->input('year', date('Y'));
-        
-        $accounts = ChartOfAccount::where('is_active', true)
-            ->orderBy('account_code')
-            ->get();
+        $search = trim((string) $request->input('search', ''));
+        $type = trim((string) $request->input('type', ''));
 
         $savedBalances = AccountingInitialBalance::where('fiscal_year', $year)
             ->get()
             ->keyBy('chart_of_account_id');
 
+        // Calculate full-year totals across ALL active accounts for accurate balance status
+        $allActiveAccounts = ChartOfAccount::where('is_active', true)
+            ->orderBy('account_code')
+            ->get();
+
         $totalDebit = 0;
         $totalCredit = 0;
 
-        foreach ($accounts as $acc) {
+        foreach ($allActiveAccounts as $acc) {
             $bal = $savedBalances->get($acc->id);
             $totalDebit += $bal ? $bal->debit_amount : 0;
             $totalCredit += $bal ? $bal->credit_amount : 0;
         }
+
+        $query = ChartOfAccount::where('is_active', true)
+            ->orderBy('account_code');
+
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('account_code', 'like', "%{$search}%")
+                  ->orWhere('account_name', 'like', "%{$search}%");
+            });
+        }
+
+        if ($type !== '') {
+            $query->where('account_type', $type);
+        }
+
+        if ($request->filled('export')) {
+            $exportAccounts = (clone $query)->get();
+            $headers = ['Kode Akun', 'Nama Akun COA', 'Tipe Akun', 'Saldo Normal', 'Debit (Rp)', 'Kredit (Rp)'];
+            $filteredDebit = 0;
+            $filteredCredit = 0;
+
+            $rows = $exportAccounts->map(function ($acc) use ($savedBalances, &$filteredDebit, &$filteredCredit) {
+                $bal = $savedBalances->get($acc->id);
+                $deb = $bal ? (float) $bal->debit_amount : 0;
+                $cred = $bal ? (float) $bal->credit_amount : 0;
+                $filteredDebit += $deb;
+                $filteredCredit += $cred;
+
+                return [
+                    $acc->account_code,
+                    $acc->account_name,
+                    $acc->account_type,
+                    $acc->normal_balance,
+                    'Rp ' . number_format($deb, 0, ',', '.'),
+                    'Rp ' . number_format($cred, 0, ',', '.'),
+                ];
+            })->all();
+
+            $rows[] = [
+                '',
+                'TOTAL SALDO AWAL',
+                '',
+                '',
+                'Rp ' . number_format($filteredDebit, 0, ',', '.'),
+                'Rp ' . number_format($filteredCredit, 0, ',', '.'),
+            ];
+
+            $exportResponse = TableExporter::handle(
+                $request->input('export'),
+                "Saldo Awal Akun Tahun Buku {$year}",
+                $headers,
+                $rows,
+                "saldo_awal_{$year}",
+                [
+                    'Tahun Buku' => (string) $year,
+                    'Pencarian' => $search,
+                    'Tipe Akun' => $type,
+                    'Status Neraca Awal' => abs($totalDebit - $totalCredit) < 0.01 ? 'SEIMBANG / BALANCE' : 'BELUM SEIMBANG',
+                ],
+                'landscape'
+            );
+
+            if ($exportResponse !== null) {
+                return $exportResponse;
+            }
+        }
+
+        $perPage = TableExporter::perPage($request, 15);
+        $accounts = $query->paginate($perPage)->withQueryString();
 
         return view('accounting.initial_balances.index', compact('accounts', 'savedBalances', 'year', 'totalDebit', 'totalCredit'));
     }
@@ -105,15 +230,9 @@ class AccountingController extends Controller
         $year = (int) $request->input('fiscal_year', date('Y'));
         $balances = $request->input('balances', []);
 
-        $totalDebit = 0;
-        $totalCredit = 0;
-
         foreach ($balances as $accId => $val) {
             $deb = (float) ($val['debit'] ?? 0);
             $cred = (float) ($val['credit'] ?? 0);
-
-            $totalDebit += $deb;
-            $totalCredit += $cred;
 
             if ($deb > 0 || $cred > 0) {
                 AccountingInitialBalance::updateOrCreate(
@@ -133,13 +252,30 @@ class AccountingController extends Controller
             }
         }
 
+        // Recalculate full-year totals across all saved balances so balance check stays accurate when paginated/filtered
+        $activeIds = ChartOfAccount::where('is_active', true)->pluck('id');
+        $totalDebit = (float) AccountingInitialBalance::where('fiscal_year', $year)
+            ->whereIn('chart_of_account_id', $activeIds)
+            ->sum('debit_amount');
+        $totalCredit = (float) AccountingInitialBalance::where('fiscal_year', $year)
+            ->whereIn('chart_of_account_id', $activeIds)
+            ->sum('credit_amount');
+
         $isBalanced = abs($totalDebit - $totalCredit) < 0.01;
         $msg = "Saldo awal tahun buku {$year} berhasil disimpan.";
         if (!$isBalanced) {
             $msg .= " Peringatan: Total Debit (Rp " . number_format($totalDebit, 0, ',', '.') . ") & Kredit (Rp " . number_format($totalCredit, 0, ',', '.') . ") belum seimbang (selisih Rp " . number_format(abs($totalDebit - $totalCredit), 0, ',', '.') . ").";
         }
 
-        return redirect()->route('accounting.initial-balances.index', ['year' => $year])->with('success', $msg);
+        $redirectParams = array_filter([
+            'year' => $year,
+            'search' => $request->input('redirect_search'),
+            'type' => $request->input('redirect_type'),
+            'per_page' => $request->input('redirect_per_page'),
+            'page' => $request->input('redirect_page'),
+        ], fn ($v) => $v !== null && $v !== '');
+
+        return redirect()->route('accounting.initial-balances.index', $redirectParams)->with('success', $msg);
     }
 
     // ==========================================
@@ -149,12 +285,12 @@ class AccountingController extends Controller
     {
         $startDate = $request->input('start_date', date('Y-m-01'));
         $endDate = $request->input('end_date', date('Y-m-t'));
+        $search = trim((string) $request->input('search', ''));
 
         $query = JournalEntry::with(['items.account', 'createdUser'])
             ->whereBetween('entry_date', [$startDate, $endDate]);
 
-        if ($request->filled('search')) {
-            $search = $request->input('search');
+        if ($search !== '') {
             $query->where(function ($q) use ($search) {
                 $q->where('journal_number', 'like', "%{$search}%")
                   ->orWhere('reference_number', 'like', "%{$search}%")
@@ -162,7 +298,65 @@ class AccountingController extends Controller
             });
         }
 
-        $journals = $query->latest('entry_date')->latest('id')->paginate(20);
+        $query->latest('entry_date')->latest('id');
+
+        if ($request->filled('export')) {
+            $exportJournals = (clone $query)->get();
+            $headers = ['Tanggal', 'No. Jurnal', 'No. Referensi', 'Deskripsi / Memo', 'Jml Baris', 'Total Debit (Rp)', 'Total Kredit (Rp)', 'Tipe', 'Dibuat Oleh'];
+            $sumDebit = 0;
+            $sumCredit = 0;
+
+            $rows = $exportJournals->map(function ($j) use (&$sumDebit, &$sumCredit) {
+                $deb = (float) $j->total_debit;
+                $cred = (float) $j->total_credit;
+                $sumDebit += $deb;
+                $sumCredit += $cred;
+
+                return [
+                    $j->entry_date ? $j->entry_date->format('d/m/Y') : '-',
+                    $j->journal_number,
+                    $j->reference_number ?: '-',
+                    $j->description ?: '-',
+                    count($j->items),
+                    'Rp ' . number_format($deb, 0, ',', '.'),
+                    'Rp ' . number_format($cred, 0, ',', '.'),
+                    $j->is_closing_entry ? 'Jurnal Penutup' : 'Jurnal Umum',
+                    $j->createdUser ? $j->createdUser->name : '-',
+                ];
+            })->all();
+
+            $rows[] = [
+                '',
+                '',
+                '',
+                'TOTAL PERIODE',
+                '',
+                'Rp ' . number_format($sumDebit, 0, ',', '.'),
+                'Rp ' . number_format($sumCredit, 0, ',', '.'),
+                '',
+                '',
+            ];
+
+            $exportResponse = TableExporter::handle(
+                $request->input('export'),
+                'Daftar Transaksi Jurnal Umum',
+                $headers,
+                $rows,
+                'jurnal_umum',
+                [
+                    'Periode' => date('d/m/Y', strtotime($startDate)) . ' s/d ' . date('d/m/Y', strtotime($endDate)),
+                    'Pencarian' => $search,
+                ],
+                'landscape'
+            );
+
+            if ($exportResponse !== null) {
+                return $exportResponse;
+            }
+        }
+
+        $perPage = TableExporter::perPage($request, 15);
+        $journals = $query->paginate($perPage)->withQueryString();
 
         return view('accounting.journals.index', compact('journals', 'startDate', 'endDate'));
     }
@@ -249,15 +443,19 @@ class AccountingController extends Controller
     // ==========================================
     public function ledgerIndex(Request $request)
     {
-        $accountId = $request->input('chart_of_account_id');
+        $accountId = $request->input('chart_of_account_id') ?: $request->input('account_id');
         $startDate = $request->input('start_date', date('Y-01-01'));
         $endDate = $request->input('end_date', date('Y-m-d'));
+        $search = trim((string) $request->input('search', ''));
 
         $accounts = ChartOfAccount::where('is_active', true)->orderBy('account_code')->get();
         $selectedAccount = $accountId ? ChartOfAccount::find($accountId) : $accounts->first();
 
-        $ledgerEntries = collect();
-        $openingBalance = 0;
+        $allCalculatedEntries = collect();
+        $openingBalance = 0.0;
+        $totalDebitMutasi = 0.0;
+        $totalCreditMutasi = 0.0;
+        $closingBalance = 0.0;
 
         if ($selectedAccount) {
             $year = (int) date('Y', strtotime($startDate));
@@ -267,7 +465,7 @@ class AccountingController extends Controller
                 ->where('fiscal_year', $year)
                 ->first();
 
-            $initVal = 0;
+            $initVal = 0.0;
             if ($initBal) {
                 $initVal = ($selectedAccount->normal_balance === 'Debit')
                     ? ($initBal->debit_amount - $initBal->credit_amount)
@@ -282,7 +480,7 @@ class AccountingController extends Controller
                 })
                 ->get();
 
-            $priorNet = 0;
+            $priorNet = 0.0;
             foreach ($priorTransactions as $pt) {
                 if ($selectedAccount->normal_balance === 'Debit') {
                     $priorNet += ($pt->debit_amount - $pt->credit_amount);
@@ -293,19 +491,142 @@ class AccountingController extends Controller
 
             $openingBalance = $initVal + $priorNet;
 
-            // Current date range transactions
-            $ledgerEntries = JournalEntryItem::with('journalEntry')
+            // Current date range transactions (sorted chronologically)
+            $rawEntries = JournalEntryItem::with('journalEntry')
                 ->where('chart_of_account_id', $selectedAccount->id)
                 ->whereHas('journalEntry', function ($q) use ($startDate, $endDate) {
                     $q->whereBetween('entry_date', [$startDate, $endDate]);
                 })
                 ->get()
                 ->sortBy(function ($item) {
-                    return $item->journalEntry->entry_date->format('Y-m-d') . '_' . $item->journalEntry->id;
-                });
+                    return $item->journalEntry->entry_date->format('Y-m-d')
+                        . '_' . str_pad((string) $item->journalEntry->id, 10, '0', STR_PAD_LEFT)
+                        . '_' . str_pad((string) $item->id, 10, '0', STR_PAD_LEFT);
+                })
+                ->values();
+
+            // Calculate running balance across ALL chronological rows BEFORE search filtering or pagination
+            $running = $openingBalance;
+            $allCalculatedEntries = $rawEntries->map(function ($item) use ($selectedAccount, &$running) {
+                $deb = (float) $item->debit_amount;
+                $cred = (float) $item->credit_amount;
+
+                if ($selectedAccount->normal_balance === 'Debit') {
+                    $running += ($deb - $cred);
+                } else {
+                    $running += ($cred - $deb);
+                }
+
+                $item->running_balance = $running;
+
+                return $item;
+            });
+
+            if ($search !== '') {
+                $needle = mb_strtolower($search);
+                $allCalculatedEntries = $allCalculatedEntries->filter(function ($item) use ($needle) {
+                    $journalNo = mb_strtolower((string) ($item->journalEntry->journal_number ?? ''));
+                    $refNo = mb_strtolower((string) ($item->journalEntry->reference_number ?? ''));
+                    $desc = mb_strtolower((string) ($item->journalEntry->description ?? ''));
+                    $memo = mb_strtolower((string) ($item->memo ?? ''));
+
+                    return str_contains($journalNo, $needle)
+                        || str_contains($refNo, $needle)
+                        || str_contains($desc, $needle)
+                        || str_contains($memo, $needle);
+                })->values();
+            }
+
+            $totalDebitMutasi = (float) $allCalculatedEntries->sum('debit_amount');
+            $totalCreditMutasi = (float) $allCalculatedEntries->sum('credit_amount');
+            $closingBalance = $allCalculatedEntries->isNotEmpty()
+                ? (float) $allCalculatedEntries->last()->running_balance
+                : $openingBalance;
         }
 
-        return view('accounting.ledger.index', compact('accounts', 'selectedAccount', 'ledgerEntries', 'openingBalance', 'startDate', 'endDate'));
+        if ($request->filled('export')) {
+            $headers = ['Tanggal', 'No. Jurnal', 'Referensi', 'Keterangan Transaksi', 'Debit (Rp)', 'Kredit (Rp)', 'Saldo Berjalan (Rp)'];
+            $rows = [];
+
+            if ($selectedAccount) {
+                $rows[] = [
+                    date('d/m/Y', strtotime($startDate)),
+                    '-',
+                    '-',
+                    'SALDO AWAL PERIODE ' . date('d/m/Y', strtotime($startDate)),
+                    '-',
+                    '-',
+                    'Rp ' . number_format($openingBalance, 0, ',', '.'),
+                ];
+
+                foreach ($allCalculatedEntries as $item) {
+                    $deb = (float) $item->debit_amount;
+                    $cred = (float) $item->credit_amount;
+                    $rows[] = [
+                        $item->journalEntry && $item->journalEntry->entry_date ? $item->journalEntry->entry_date->format('d/m/Y') : '-',
+                        $item->journalEntry ? $item->journalEntry->journal_number : '-',
+                        $item->journalEntry && $item->journalEntry->reference_number ? $item->journalEntry->reference_number : '-',
+                        $item->memo ?: ($item->journalEntry ? $item->journalEntry->description : '-'),
+                        $deb > 0 ? 'Rp ' . number_format($deb, 0, ',', '.') : '-',
+                        $cred > 0 ? 'Rp ' . number_format($cred, 0, ',', '.') : '-',
+                        'Rp ' . number_format((float) $item->running_balance, 0, ',', '.'),
+                    ];
+                }
+
+                $rows[] = [
+                    '',
+                    '',
+                    '',
+                    'TOTAL MUTASI & SALDO AKHIR PERIODE',
+                    'Rp ' . number_format($totalDebitMutasi, 0, ',', '.'),
+                    'Rp ' . number_format($totalCreditMutasi, 0, ',', '.'),
+                    'Rp ' . number_format($closingBalance, 0, ',', '.'),
+                ];
+            }
+
+            $exportResponse = TableExporter::handle(
+                $request->input('export'),
+                'Buku Besar (General Ledger)',
+                $headers,
+                $rows,
+                'buku_besar_' . ($selectedAccount ? $selectedAccount->account_code : 'akun'),
+                [
+                    'Akun' => $selectedAccount ? ($selectedAccount->account_code . ' - ' . $selectedAccount->account_name) : '-',
+                    'Saldo Normal' => $selectedAccount ? $selectedAccount->normal_balance : '-',
+                    'Periode' => date('d/m/Y', strtotime($startDate)) . ' s/d ' . date('d/m/Y', strtotime($endDate)),
+                    'Pencarian' => $search,
+                ],
+                'landscape'
+            );
+
+            if ($exportResponse !== null) {
+                return $exportResponse;
+            }
+        }
+
+        $perPage = TableExporter::perPage($request, 15);
+        $currentPage = LengthAwarePaginator::resolveCurrentPage();
+        $slicedItems = $allCalculatedEntries->slice(($currentPage - 1) * $perPage, $perPage)->values();
+
+        $ledgerEntries = (new LengthAwarePaginator(
+            $slicedItems,
+            $allCalculatedEntries->count(),
+            $perPage,
+            $currentPage,
+            ['path' => $request->url()]
+        ))->withQueryString();
+
+        return view('accounting.ledger.index', compact(
+            'accounts',
+            'selectedAccount',
+            'ledgerEntries',
+            'openingBalance',
+            'totalDebitMutasi',
+            'totalCreditMutasi',
+            'closingBalance',
+            'startDate',
+            'endDate'
+        ));
     }
 
     // ==========================================
@@ -315,9 +636,24 @@ class AccountingController extends Controller
     {
         $startDate = $request->input('start_date', date('Y-01-01'));
         $endDate = $request->input('end_date', date('Y-m-d'));
+        $search = trim((string) $request->input('search', ''));
 
-        $revenueAccounts = ChartOfAccount::where('account_type', 'Revenue')->get();
-        $expenseAccounts = ChartOfAccount::where('account_type', 'Expense')->get();
+        $revenueQuery = ChartOfAccount::where('account_type', 'Revenue')->orderBy('account_code');
+        $expenseQuery = ChartOfAccount::where('account_type', 'Expense')->orderBy('account_code');
+
+        if ($search !== '') {
+            $revenueQuery->where(function ($q) use ($search) {
+                $q->where('account_code', 'like', "%{$search}%")
+                  ->orWhere('account_name', 'like', "%{$search}%");
+            });
+            $expenseQuery->where(function ($q) use ($search) {
+                $q->where('account_code', 'like', "%{$search}%")
+                  ->orWhere('account_name', 'like', "%{$search}%");
+            });
+        }
+
+        $revenueAccounts = $revenueQuery->get();
+        $expenseAccounts = $expenseQuery->get();
 
         $revenueData = [];
         $totalRevenue = 0;
@@ -363,6 +699,67 @@ class AccountingController extends Controller
 
         $netProfitLoss = $totalRevenue - $totalExpense;
 
+        if ($request->filled('export')) {
+            $headers = ['Kategori', 'Kode Akun', 'Nama Akun', 'Jumlah (Rp)'];
+            $rows = [];
+
+            $rows[] = ['1. PENDAPATAN OPERASIONAL (REVENUE)', '', '', ''];
+            foreach ($revenueData as $row) {
+                $rows[] = [
+                    'Pendapatan',
+                    $row['account']->account_code,
+                    $row['account']->account_name,
+                    'Rp ' . number_format($row['amount'], 0, ',', '.'),
+                ];
+            }
+            $rows[] = [
+                'TOTAL PENDAPATAN OPERASIONAL',
+                '',
+                '',
+                'Rp ' . number_format($totalRevenue, 0, ',', '.'),
+            ];
+
+            $rows[] = ['2. BEBAN OPERASIONAL & KANTOR (EXPENSES)', '', '', ''];
+            foreach ($expenseData as $row) {
+                $rows[] = [
+                    'Beban',
+                    $row['account']->account_code,
+                    $row['account']->account_name,
+                    'Rp ' . number_format($row['amount'], 0, ',', '.'),
+                ];
+            }
+            $rows[] = [
+                'TOTAL BEBAN OPERASIONAL',
+                '',
+                '',
+                'Rp ' . number_format($totalExpense, 0, ',', '.'),
+            ];
+
+            $rows[] = [
+                $netProfitLoss >= 0 ? 'LABA BERSIH OPERASIONAL' : 'RUGI BERSIH OPERASIONAL',
+                '',
+                '',
+                'Rp ' . number_format($netProfitLoss, 0, ',', '.'),
+            ];
+
+            $exportResponse = TableExporter::handle(
+                $request->input('export'),
+                'Laporan Laba Rugi (Profit & Loss)',
+                $headers,
+                $rows,
+                'laporan_laba_rugi',
+                [
+                    'Periode' => date('d/m/Y', strtotime($startDate)) . ' s/d ' . date('d/m/Y', strtotime($endDate)),
+                    'Pencarian' => $search,
+                ],
+                'portrait'
+            );
+
+            if ($exportResponse !== null) {
+                return $exportResponse;
+            }
+        }
+
         return view('accounting.reports.profit_loss', compact('revenueData', 'expenseData', 'totalRevenue', 'totalExpense', 'netProfitLoss', 'startDate', 'endDate'));
     }
 
@@ -373,10 +770,11 @@ class AccountingController extends Controller
     {
         $asOfDate = $request->input('as_of_date', date('Y-m-d'));
         $year = (int) date('Y', strtotime($asOfDate));
+        $search = trim((string) $request->input('search', ''));
 
-        $assetAccounts = ChartOfAccount::where('account_type', 'Asset')->get();
-        $liabilityAccounts = ChartOfAccount::where('account_type', 'Liability')->get();
-        $equityAccounts = ChartOfAccount::where('account_type', 'Equity')->get();
+        $assetAccounts = ChartOfAccount::where('account_type', 'Asset')->orderBy('account_code')->get();
+        $liabilityAccounts = ChartOfAccount::where('account_type', 'Liability')->orderBy('account_code')->get();
+        $equityAccounts = ChartOfAccount::where('account_type', 'Equity')->orderBy('account_code')->get();
 
         $assetData = [];
         $totalAssets = 0;
@@ -466,6 +864,104 @@ class AccountingController extends Controller
         $currentYearNetIncome = $revTotal - $expTotal;
         $totalLiabilitiesAndEquity = $totalLiabilities + $totalEquity + $currentYearNetIncome;
 
+        // Filter displayed account rows if search is provided while preserving full Balance Sheet equation totals
+        if ($search !== '') {
+            $needle = mb_strtolower($search);
+            $matchesSearch = function ($row) use ($needle) {
+                $code = mb_strtolower((string) $row['account']->account_code);
+                $name = mb_strtolower((string) $row['account']->account_name);
+
+                return str_contains($code, $needle) || str_contains($name, $needle);
+            };
+            $assetData = array_values(array_filter($assetData, $matchesSearch));
+            $liabilityData = array_values(array_filter($liabilityData, $matchesSearch));
+            $equityData = array_values(array_filter($equityData, $matchesSearch));
+        }
+
+        if ($request->filled('export')) {
+            $headers = ['Kelompok', 'Kode Akun', 'Nama Akun', 'Saldo (Rp)'];
+            $rows = [];
+
+            $rows[] = ['AKTIVA / ASET (ASSETS)', '', '', ''];
+            foreach ($assetData as $row) {
+                $rows[] = [
+                    'Aset',
+                    $row['account']->account_code,
+                    $row['account']->account_name,
+                    'Rp ' . number_format($row['balance'], 0, ',', '.'),
+                ];
+            }
+            $rows[] = [
+                'TOTAL AKTIVA / ASET',
+                '',
+                '',
+                'Rp ' . number_format($totalAssets, 0, ',', '.'),
+            ];
+
+            $rows[] = ['KEWAJIBAN / UTANG (LIABILITIES)', '', '', ''];
+            foreach ($liabilityData as $row) {
+                $rows[] = [
+                    'Kewajiban',
+                    $row['account']->account_code,
+                    $row['account']->account_name,
+                    'Rp ' . number_format($row['balance'], 0, ',', '.'),
+                ];
+            }
+            $rows[] = [
+                'SUBTOTAL KEWAJIBAN',
+                '',
+                '',
+                'Rp ' . number_format($totalLiabilities, 0, ',', '.'),
+            ];
+
+            $rows[] = ['MODAL / EKUITAS (EQUITY)', '', '', ''];
+            foreach ($equityData as $row) {
+                $rows[] = [
+                    'Ekuitas',
+                    $row['account']->account_code,
+                    $row['account']->account_name,
+                    'Rp ' . number_format($row['balance'], 0, ',', '.'),
+                ];
+            }
+            $rows[] = [
+                'Ekuitas',
+                '3301',
+                'Laba Tahun Berjalan (Net Income)',
+                'Rp ' . number_format($currentYearNetIncome, 0, ',', '.'),
+            ];
+            $rows[] = [
+                'SUBTOTAL MODAL & LABA BERJALAN',
+                '',
+                '',
+                'Rp ' . number_format($totalEquity + $currentYearNetIncome, 0, ',', '.'),
+            ];
+
+            $rows[] = [
+                'TOTAL PASIVA (KEWAJIBAN + EKUITAS)',
+                '',
+                '',
+                'Rp ' . number_format($totalLiabilitiesAndEquity, 0, ',', '.'),
+            ];
+
+            $exportResponse = TableExporter::handle(
+                $request->input('export'),
+                'Laporan Neraca Keuangan (Balance Sheet)',
+                $headers,
+                $rows,
+                'laporan_neraca_' . date('Ymd', strtotime($asOfDate)),
+                [
+                    'Posisi Per Tanggal' => date('d/m/Y', strtotime($asOfDate)),
+                    'Pencarian' => $search,
+                    'Status Persamaan' => abs($totalAssets - $totalLiabilitiesAndEquity) < 0.01 ? 'SEIMBANG / BALANCE' : 'BELUM SEIMBANG',
+                ],
+                'portrait'
+            );
+
+            if ($exportResponse !== null) {
+                return $exportResponse;
+            }
+        }
+
         return view('accounting.reports.balance_sheet', compact(
             'assetData', 'liabilityData', 'equityData',
             'totalAssets', 'totalLiabilities', 'totalEquity',
@@ -479,9 +975,63 @@ class AccountingController extends Controller
     public function closingIndex(Request $request)
     {
         $year = (int) $request->input('year', date('Y') - 1);
-        $closedHistory = FiscalYearClosing::with(['closingJournalEntry', 'closedUser'])
-            ->orderBy('fiscal_year', 'desc')
-            ->get();
+        $search = trim((string) $request->input('search', ''));
+        $filterYear = trim((string) $request->input('filter_year', ''));
+
+        $historyQuery = FiscalYearClosing::with(['closingJournalEntry', 'closedUser'])
+            ->orderBy('fiscal_year', 'desc');
+
+        if ($filterYear !== '') {
+            $historyQuery->where('fiscal_year', (int) $filterYear);
+        }
+
+        if ($search !== '') {
+            $historyQuery->where(function ($q) use ($search) {
+                $q->where('fiscal_year', 'like', "%{$search}%")
+                  ->orWhere('notes', 'like', "%{$search}%")
+                  ->orWhereHas('closingJournalEntry', function ($jq) use ($search) {
+                      $jq->where('journal_number', 'like', "%{$search}%");
+                  })
+                  ->orWhereHas('closedUser', function ($uq) use ($search) {
+                      $uq->where('name', 'like', "%{$search}%");
+                  });
+            });
+        }
+
+        if ($request->filled('export')) {
+            $exportHistory = (clone $historyQuery)->get();
+            $headers = ['Tahun Buku', 'Waktu Eksekusi', 'Hasil Laba / Rugi Bersih (Rp)', 'No. Jurnal Penutup', 'Eksekutif / User', 'Catatan'];
+            $rows = $exportHistory->map(function ($c) {
+                return [
+                    'Tahun ' . $c->fiscal_year,
+                    $c->closed_at ? $c->closed_at->format('d/m/Y H:i') . ' WIB' : '-',
+                    'Rp ' . number_format($c->net_profit_loss, 0, ',', '.'),
+                    $c->closingJournalEntry ? $c->closingJournalEntry->journal_number : '-',
+                    $c->closedUser ? $c->closedUser->name : 'System Admin',
+                    $c->notes ?: '-',
+                ];
+            })->all();
+
+            $exportResponse = TableExporter::handle(
+                $request->input('export'),
+                'Riwayat Tutup Buku Akhir Tahun',
+                $headers,
+                $rows,
+                'riwayat_tutup_buku',
+                [
+                    'Filter Tahun' => $filterYear,
+                    'Pencarian' => $search,
+                ],
+                'landscape'
+            );
+
+            if ($exportResponse !== null) {
+                return $exportResponse;
+            }
+        }
+
+        $perPage = TableExporter::perPage($request, 15);
+        $closedHistory = $historyQuery->paginate($perPage)->withQueryString();
 
         $isClosed = FiscalYearClosing::where('fiscal_year', $year)->exists();
 

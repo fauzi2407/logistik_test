@@ -16,8 +16,9 @@
                 Menampung seluruh pesan, pertanyaan, dan permintaan kerjasama pengiriman dari form <strong>Hubungi Tim Layanan Pelanggan AWX</strong> di halaman depan.
             </p>
         </div>
-        <div class="flex items-center gap-2">
-            <a href="{{ route('home') }}#kontak" target="_blank" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition inline-flex items-center space-x-2">
+        <div class="flex flex-wrap items-center gap-2">
+            @include('partials.export_buttons')
+            <a href="{{ route('home') }}#kontak" target="_blank" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition inline-flex items-center space-x-2">
                 <i class="fa-solid fa-up-right-from-square"></i>
                 <span>Lihat Form di Web Utama</span>
             </a>
@@ -85,7 +86,7 @@
                 ];
             @endphp
             @foreach($tabs as $key => $tab)
-                <a href="{{ route('customer-inquiries.index', ['status' => $key, 'search' => $search]) }}"
+                <a href="{{ route('customer-inquiries.index', array_filter(['status' => $key, 'search' => $search, 'per_page' => request('per_page')], fn($v) => $v !== null && $v !== '')) }}"
                    class="px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center space-x-1.5 {{ $status === $key ? 'bg-slate-900 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}">
                     <span>{{ $tab['label'] }}</span>
                     <span class="px-1.5 py-0.5 rounded-full text-[10px] {{ $status === $key ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700' }}">
@@ -96,13 +97,14 @@
         </div>
 
         <!-- Search Form -->
-        <form action="{{ route('customer-inquiries.index') }}" method="GET" class="flex items-center gap-2 w-full lg:w-auto">
+        <form action="{{ route('customer-inquiries.index') }}" method="GET" class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
             <input type="hidden" name="status" value="{{ $status }}">
-            <div class="relative flex-1 lg:w-72">
+            <div class="relative flex-1 lg:w-64">
                 <input type="text" name="search" value="{{ $search }}" placeholder="Cari nama, perusahaan, WA, pesan..."
                        class="w-full pl-9 pr-4 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:border-orange-500">
                 <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs"></i>
             </div>
+            @include('partials.per_page_select', ['default' => 15])
             <button type="submit" class="px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs transition">
                 Cari
             </button>

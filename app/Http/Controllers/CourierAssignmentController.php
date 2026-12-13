@@ -10,6 +10,7 @@ use App\Models\CourierAssignmentItem;
 use App\Models\Shipment;
 use App\Models\ShipmentTrackingLog;
 use App\Models\Vehicle;
+use App\Support\TableExporter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -22,8 +23,9 @@ class CourierAssignmentController extends Controller
         $assignmentType = $request->input('assignment_type');
         $courierId = $request->input('courier_id');
         $date = $request->input('date');
+        $perPage = TableExporter::perPage($request, 15);
 
-        $assignments = CourierAssignment::with(['courier.branchHub', 'vehicle', 'items.shipment', 'originHub', 'destinationHub'])
+        $query = CourierAssignment::with(['courier.branchHub', 'vehicle', 'items.shipment', 'originHub', 'destinationHub'])
             ->when($search, function ($query, $search) {
                 $query->where(function($q) use ($search) {
                     $q->where('assignment_number', 'like', "%{$search}%")
@@ -39,9 +41,56 @@ class CourierAssignmentController extends Controller
             ->when($assignmentType, fn($q, $val) => $q->where('assignment_type', $val))
             ->when($courierId, fn($q, $val) => $q->where('courier_id', $val))
             ->when($date, fn($q, $val) => $q->whereDate('assignment_date', $val))
-            ->latest()
-            ->paginate(10)
-            ->withQueryString();
+            ->latest();
+
+        $exportFormat = $request->input('export');
+        if ($exportFormat && in_array(strtolower(trim((string) $exportFormat)), ['excel', 'pdf'], true)) {
+            $rows = [];
+            foreach ((clone $query)->get() as $idx => $asn) {
+                if ($asn->assignment_type === 'pickup') {
+                    $routeLabel = $asn->destinationHub ? ('Ke: ' . $asn->destinationHub->name) : '-';
+                } elseif ($asn->assignment_type === 'transfer') {
+                    $routeLabel = ($asn->originHub ? $asn->originHub->name : 'Hub Asal') . ' -> ' . ($asn->destinationHub ? $asn->destinationHub->name : 'Hub Tujuan');
+                } else {
+                    $routeLabel = $asn->originHub ? ('Hub: ' . $asn->originHub->name) : '-';
+                }
+
+                $rows[] = [
+                    $idx + 1,
+                    $asn->assignment_number,
+                    $asn->assignment_date ? $asn->assignment_date->format('d/m/Y') : '-',
+                    $asn->courier ? $asn->courier->name : '-',
+                    ($asn->courier && $asn->courier->branchHub) ? $asn->courier->branchHub->name : 'Semua Hub',
+                    $asn->vehicle ? ($asn->vehicle->plate_number . ' (' . $asn->vehicle->vehicle_type . ')') : '-',
+                    strtoupper($asn->assignment_type === 'transfer' ? 'Transfer Hub' : (string) $asn->assignment_type),
+                    $routeLabel,
+                    count($asn->items) . ' Resi',
+                    strtoupper(str_replace('_', ' ', (string) $asn->status)),
+                    $asn->notes ?? '-',
+                ];
+            }
+
+            $selectedCourierName = $courierId ? (Courier::find($courierId)?->name) : null;
+            if ($export = TableExporter::handle(
+                $exportFormat,
+                'Manifes Penugasan Kurir',
+                ['No', 'No. Manifes', 'Tanggal', 'Kurir', 'Hub Kurir', 'Armada', 'Tipe Tugas', 'Rute Hub', 'Total Paket', 'Status', 'Catatan'],
+                $rows,
+                'manifes_penugasan_kurir',
+                [
+                    'Pencarian' => $search,
+                    'Tipe Tugas' => $assignmentType ? strtoupper($assignmentType) : null,
+                    'Status' => $status ? strtoupper(str_replace('_', ' ', $status)) : null,
+                    'Kurir' => $selectedCourierName,
+                    'Tanggal' => $date ? date('d/m/Y', strtotime($date)) : null,
+                ],
+                'landscape'
+            )) {
+                return $export;
+            }
+        }
+
+        $assignments = $query->paginate($perPage)->withQueryString();
 
         $couriers = Courier::with(['branchHub', 'vehicle'])
             ->where('status', '!=', 'off')

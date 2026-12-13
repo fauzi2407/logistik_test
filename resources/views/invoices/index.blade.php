@@ -10,12 +10,15 @@
             <h2 class="text-xl font-extrabold text-slate-900 tracking-tight">Manajemen Invoice & Penagihan Pengiriman</h2>
             <p class="text-xs text-slate-500 mt-0.5">Kelola penagihan tagihan ongkir pengiriman barang kepada customer / perusahaan.</p>
         </div>
-        @if(!Auth::user()->isCustomer())
-            <a href="{{ route('invoices.create') }}" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md shadow-indigo-600/30 transition flex items-center justify-center space-x-1.5">
-                <i class="fa-solid fa-file-circle-plus"></i>
-                <span>+ Terbit Invoice Baru</span>
-            </a>
-        @endif
+        <div class="flex flex-wrap items-center gap-2">
+            @include('partials.export_buttons')
+            @if(!Auth::user()->isCustomer())
+                <a href="{{ route('invoices.create') }}" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md shadow-indigo-600/30 transition flex items-center justify-center space-x-1.5">
+                    <i class="fa-solid fa-file-circle-plus"></i>
+                    <span>+ Terbit Invoice Baru</span>
+                </a>
+            @endif
+        </div>
     </div>
 
     <!-- Summary Stats Widgets -->
@@ -73,6 +76,7 @@
             </div>
 
             <div class="flex items-end space-x-2">
+                @include('partials.per_page_select', ['default' => 15])
                 <button type="submit" class="flex-1 py-2 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition">
                     <i class="fa-solid fa-filter mr-1"></i> Terapkan Filter
                 </button>
@@ -159,7 +163,7 @@
             </table>
         </div>
         <div class="p-4 border-t border-slate-100">
-            {{ $invoices->appends(request()->query())->links() }}
+            {{ $invoices->links() }}
         </div>
     </div>
 </div>

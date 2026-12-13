@@ -10,9 +10,12 @@
             <h2 class="text-xl font-extrabold text-slate-900 tracking-tight">Master Tarif & Kalkulator Ongkir</h2>
             <p class="text-xs text-slate-500 mt-0.5">Kelola penetapan tarif ongkir per kg antar kota, kecamatan & kelurahan lengkap dengan simulasi kalkulator.</p>
         </div>
-        <button onclick="document.getElementById('newTariffModal').classList.remove('hidden')" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md shadow-indigo-600/30 transition flex items-center">
-            <i class="fa-solid fa-plus mr-1.5"></i> Tambah Master Tarif
-        </button>
+        <div class="flex flex-wrap items-center gap-2">
+            @include('partials.export_buttons')
+            <button onclick="document.getElementById('newTariffModal').classList.remove('hidden')" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md shadow-indigo-600/30 transition flex items-center">
+                <i class="fa-solid fa-plus mr-1.5"></i> Tambah Master Tarif
+            </button>
+        </div>
     </div>
 
     <!-- Live Tariff Calculator Tool Widget -->
@@ -202,11 +205,12 @@
                         </select>
                         <input type="text" name="search" value="{{ $search ?? '' }}" placeholder="🔍 Kata Kunci..." class="px-3 py-1.5 rounded-lg border border-slate-300 text-[11px] font-semibold text-slate-800 w-48">
                     </div>
-                    <div class="flex items-center space-x-2">
-                        <button type="submit" class="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs transition">
+                    <div class="flex flex-wrap items-center gap-2">
+                        @include('partials.per_page_select', ['default' => 15])
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs transition">
                             Terapkan Filter Tarif
                         </button>
-                        <a href="{{ route('tariffs.index') }}" class="px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-xs transition">
+                        <a href="{{ route('tariffs.index') }}" class="px-3 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-xs transition">
                             Reset Filter
                         </a>
                     </div>
@@ -266,108 +270,6 @@
                                 </form>
                             </td>
                         </tr>
-
-                        <!-- Edit Modal per Tariff -->
-                        <div id="editTariffModal_{{ $t->id }}" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
-                            <div class="bg-white rounded-2xl max-w-xl w-full p-6 space-y-4 shadow-2xl text-left">
-                                <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                                    <h3 class="font-extrabold text-slate-900 text-sm">Edit Master Tarif</h3>
-                                    <button onclick="document.getElementById('editTariffModal_{{ $t->id }}').classList.add('hidden')" class="text-slate-400">
-                                        <i class="fa-solid fa-xmark text-lg"></i>
-                                    </button>
-                                </div>
-                                <form action="{{ route('tariffs.update', $t->id) }}" method="POST" class="space-y-4">
-                                    @csrf
-                                    @method('PUT')
-
-                                    <div class="space-y-2 p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs">
-                                        <label class="block font-extrabold text-slate-800 uppercase tracking-wider">Wilayah Asal (Origin) *</label>
-                                        <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
-                                            <div>
-                                                <label class="block text-[10px] font-bold text-slate-700 mb-1">Provinsi</label>
-                                                <select name="origin_province" id="editProvOrig_{{ $t->id }}" onchange="onEditOrigProvChange({{ $t->id }}, this.value)" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 font-semibold text-slate-800">
-                                                    <option value="{{ $t->origin_province }}">{{ $t->origin_province ?? '-- Pilih --' }}</option>
-                                                </select>
-                                            </div>
-                                            <div>
-                                                <label class="block text-[10px] font-bold text-slate-700 mb-1">Kota / Kab *</label>
-                                                <select name="origin_city" id="editCityOrig_{{ $t->id }}" onchange="onEditOrigCityChange({{ $t->id }}, this.value)" required class="w-full px-2 py-1.5 rounded-lg border border-slate-300 font-bold text-indigo-700">
-                                                    <option value="{{ $t->origin_city }}">{{ $t->origin_city }}</option>
-                                                </select>
-                                            </div>
-                                            <div>
-                                                <label class="block text-[10px] font-bold text-slate-700 mb-1">Kecamatan</label>
-                                                <select name="origin_district" id="editDistOrig_{{ $t->id }}" onchange="onEditOrigDistChange({{ $t->id }}, this.value)" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 font-semibold text-slate-800">
-                                                    <option value="{{ $t->origin_district }}">{{ $t->origin_district ?? '-- Pilih --' }}</option>
-                                                </select>
-                                            </div>
-                                            <div>
-                                                <label class="block text-[10px] font-bold text-slate-700 mb-1">Kelurahan</label>
-                                                <select name="origin_subdistrict" id="editSubdistOrig_{{ $t->id }}" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 font-semibold text-slate-800">
-                                                    <option value="{{ $t->origin_subdistrict }}">{{ $t->origin_subdistrict ?? '-- Pilih --' }}</option>
-                                                </select>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div class="space-y-2 p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs">
-                                        <label class="block font-extrabold text-slate-800 uppercase tracking-wider">Wilayah Tujuan (Destination) *</label>
-                                        <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
-                                            <div>
-                                                <label class="block text-[10px] font-bold text-slate-700 mb-1">Provinsi</label>
-                                                <select name="destination_province" id="editProvDest_{{ $t->id }}" onchange="onEditDestProvChange({{ $t->id }}, this.value)" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 font-semibold text-slate-800">
-                                                    <option value="{{ $t->destination_province }}">{{ $t->destination_province ?? '-- Pilih --' }}</option>
-                                                </select>
-                                            </div>
-                                            <div>
-                                                <label class="block text-[10px] font-bold text-slate-700 mb-1">Kota / Kab *</label>
-                                                <select name="destination_city" id="editCityDest_{{ $t->id }}" onchange="onEditDestCityChange({{ $t->id }}, this.value)" required class="w-full px-2 py-1.5 rounded-lg border border-slate-300 font-bold text-indigo-700">
-                                                    <option value="{{ $t->destination_city }}">{{ $t->destination_city }}</option>
-                                                </select>
-                                            </div>
-                                            <div>
-                                                <label class="block text-[10px] font-bold text-slate-700 mb-1">Kecamatan</label>
-                                                <select name="destination_district" id="editDistDest_{{ $t->id }}" onchange="onEditDestDistChange({{ $t->id }}, this.value)" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 font-semibold text-slate-800">
-                                                    <option value="{{ $t->destination_district }}">{{ $t->destination_district ?? '-- Pilih --' }}</option>
-                                                </select>
-                                            </div>
-                                            <div>
-                                                <label class="block text-[10px] font-bold text-slate-700 mb-1">Kelurahan</label>
-                                                <select name="destination_subdistrict" id="editSubdistDest_{{ $t->id }}" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 font-semibold text-slate-800">
-                                                    <option value="{{ $t->destination_subdistrict }}">{{ $t->destination_subdistrict ?? '-- Pilih --' }}</option>
-                                                </select>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div class="grid grid-cols-2 gap-3">
-                                        <div>
-                                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Layanan *</label>
-                                            <select name="service_type" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800">
-                                                <option value="Regular" {{ $t->service_type == 'Regular' ? 'selected' : '' }}>Regular</option>
-                                                <option value="Express" {{ $t->service_type == 'Express' ? 'selected' : '' }}>Express</option>
-                                                <option value="SameDay" {{ $t->service_type == 'SameDay' ? 'selected' : '' }}>SameDay</option>
-                                            </select>
-                                        </div>
-                                        <div>
-                                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Harga per KG (Rp) *</label>
-                                            <input type="number" name="price_per_kg" value="{{ $t->price_per_kg }}" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800">
-                                        </div>
-                                    </div>
-
-                                    <div>
-                                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Estimasi Hari Sampai *</label>
-                                        <input type="text" name="estimated_days" value="{{ $t->estimated_days }}" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800">
-                                    </div>
-                                    <input type="hidden" name="min_weight_kg" value="1.0">
-
-                                    <div class="pt-3 flex justify-end space-x-2 border-t border-slate-100">
-                                        <button type="button" onclick="document.getElementById('editTariffModal_{{ $t->id }}').classList.add('hidden')" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-600 font-bold text-xs">Batal</button>
-                                        <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs">Simpan Perubahan Tarif</button>
-                                    </div>
-                                </form>
-                            </div>
-                        </div>
                     @empty
                         <tr>
                             <td colspan="8" class="p-8 text-center text-slate-400 text-xs font-semibold">
@@ -379,13 +281,120 @@
             </table>
         </div>
 
-        @if($tariffs->hasPages())
-            <div class="p-4 border-t border-slate-100 bg-slate-50/50">
+        <div class="p-4 border-t border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="text-xs text-slate-500 font-medium">
+                Menampilkan {{ $tariffs->firstItem() ?? 0 }} - {{ $tariffs->lastItem() ?? 0 }} dari {{ $tariffs->total() }} tarif
+            </div>
+            <div>
                 {{ $tariffs->links() }}
             </div>
-        @endif
+        </div>
     </div>
 </div>
+
+<!-- Edit Modals per Tariff (Placed outside table for clean HTML5 form submission) -->
+@foreach($tariffs as $t)
+<div id="editTariffModal_{{ $t->id }}" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-2xl max-w-xl w-full p-6 space-y-4 shadow-2xl text-left">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <h3 class="font-extrabold text-slate-900 text-sm">Edit Master Tarif</h3>
+            <button type="button" onclick="document.getElementById('editTariffModal_{{ $t->id }}').classList.add('hidden')" class="text-slate-400">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+        </div>
+        <form action="{{ route('tariffs.update', $t->id) }}" method="POST" class="space-y-4">
+            @csrf
+            @method('PUT')
+
+            <div class="space-y-2 p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs">
+                <label class="block font-extrabold text-slate-800 uppercase tracking-wider">Wilayah Asal (Origin) *</label>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-700 mb-1">Provinsi</label>
+                        <select name="origin_province" id="editProvOrig_{{ $t->id }}" onchange="onEditOrigProvChange({{ $t->id }}, this.value)" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 font-semibold text-slate-800">
+                            <option value="{{ $t->origin_province }}">{{ $t->origin_province ?? '-- Pilih --' }}</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-700 mb-1">Kota / Kab *</label>
+                        <select name="origin_city" id="editCityOrig_{{ $t->id }}" onchange="onEditOrigCityChange({{ $t->id }}, this.value)" required class="w-full px-2 py-1.5 rounded-lg border border-slate-300 font-bold text-indigo-700">
+                            <option value="{{ $t->origin_city }}">{{ $t->origin_city }}</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-700 mb-1">Kecamatan</label>
+                        <select name="origin_district" id="editDistOrig_{{ $t->id }}" onchange="onEditOrigDistChange({{ $t->id }}, this.value)" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 font-semibold text-slate-800">
+                            <option value="{{ $t->origin_district }}">{{ $t->origin_district ?? '-- Pilih --' }}</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-700 mb-1">Kelurahan</label>
+                        <select name="origin_subdistrict" id="editSubdistOrig_{{ $t->id }}" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 font-semibold text-slate-800">
+                            <option value="{{ $t->origin_subdistrict }}">{{ $t->origin_subdistrict ?? '-- Pilih --' }}</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="space-y-2 p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs">
+                <label class="block font-extrabold text-slate-800 uppercase tracking-wider">Wilayah Tujuan (Destination) *</label>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-700 mb-1">Provinsi</label>
+                        <select name="destination_province" id="editProvDest_{{ $t->id }}" onchange="onEditDestProvChange({{ $t->id }}, this.value)" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 font-semibold text-slate-800">
+                            <option value="{{ $t->destination_province }}">{{ $t->destination_province ?? '-- Pilih --' }}</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-700 mb-1">Kota / Kab *</label>
+                        <select name="destination_city" id="editCityDest_{{ $t->id }}" onchange="onEditDestCityChange({{ $t->id }}, this.value)" required class="w-full px-2 py-1.5 rounded-lg border border-slate-300 font-bold text-indigo-700">
+                            <option value="{{ $t->destination_city }}">{{ $t->destination_city }}</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-700 mb-1">Kecamatan</label>
+                        <select name="destination_district" id="editDistDest_{{ $t->id }}" onchange="onEditDestDistChange({{ $t->id }}, this.value)" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 font-semibold text-slate-800">
+                            <option value="{{ $t->destination_district }}">{{ $t->destination_district ?? '-- Pilih --' }}</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-700 mb-1">Kelurahan</label>
+                        <select name="destination_subdistrict" id="editSubdistDest_{{ $t->id }}" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 font-semibold text-slate-800">
+                            <option value="{{ $t->destination_subdistrict }}">{{ $t->destination_subdistrict ?? '-- Pilih --' }}</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Layanan *</label>
+                    <select name="service_type" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800">
+                        <option value="Regular" {{ $t->service_type == 'Regular' ? 'selected' : '' }}>Regular</option>
+                        <option value="Express" {{ $t->service_type == 'Express' ? 'selected' : '' }}>Express</option>
+                        <option value="SameDay" {{ $t->service_type == 'SameDay' ? 'selected' : '' }}>SameDay</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Harga per KG (Rp) *</label>
+                    <input type="number" name="price_per_kg" value="{{ $t->price_per_kg }}" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Estimasi Hari Sampai *</label>
+                <input type="text" name="estimated_days" value="{{ $t->estimated_days }}" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800">
+            </div>
+            <input type="hidden" name="min_weight_kg" value="1.0">
+
+            <div class="pt-3 flex justify-end space-x-2 border-t border-slate-100">
+                <button type="button" onclick="document.getElementById('editTariffModal_{{ $t->id }}').classList.add('hidden')" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-600 font-bold text-xs">Batal</button>
+                <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs">Simpan Perubahan Tarif</button>
+            </div>
+        </form>
+    </div>
+</div>
+@endforeach
 
 <!-- Modal Create Master Tarif -->
 <div id="newTariffModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">

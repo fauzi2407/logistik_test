@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\BranchHub;
 use App\Models\Tariff;
+use App\Support\TableExporter;
 use Illuminate\Http\Request;
 
 class TariffController extends Controller
@@ -23,9 +24,10 @@ class TariffController extends Controller
         $destSubdistrict = $request->input('destination_subdistrict');
 
         $serviceType = $request->input('service_type');
+        $perPage = TableExporter::perPage($request, 15);
 
-        $tariffs = Tariff::when($search, function ($query, $search) {
-                $query->where(function($q) use ($search) {
+        $query = Tariff::when($search, function ($query, $search) {
+                $query->where(function ($q) use ($search) {
                     $q->where('origin_city', 'like', "%{$search}%")
                         ->orWhere('origin_province', 'like', "%{$search}%")
                         ->orWhere('origin_district', 'like', "%{$search}%")
@@ -37,18 +39,59 @@ class TariffController extends Controller
                         ->orWhere('service_type', 'like', "%{$search}%");
                 });
             })
-            ->when($originProvince, fn($q, $val) => $q->where('origin_province', $val))
-            ->when($originCity, fn($q, $val) => $q->where('origin_city', $val))
-            ->when($originDistrict, fn($q, $val) => $q->where('origin_district', $val))
-            ->when($originSubdistrict, fn($q, $val) => $q->where('origin_subdistrict', $val))
-            ->when($destProvince, fn($q, $val) => $q->where('destination_province', $val))
-            ->when($destCity, fn($q, $val) => $q->where('destination_city', $val))
-            ->when($destDistrict, fn($q, $val) => $q->where('destination_district', $val))
-            ->when($destSubdistrict, fn($q, $val) => $q->where('destination_subdistrict', $val))
-            ->when($serviceType, fn($q, $val) => $q->where('service_type', $val))
-            ->latest()
-            ->paginate(15)
-            ->withQueryString();
+            ->when($originProvince, fn ($q, $val) => $q->where('origin_province', $val))
+            ->when($originCity, fn ($q, $val) => $q->where('origin_city', $val))
+            ->when($originDistrict, fn ($q, $val) => $q->where('origin_district', $val))
+            ->when($originSubdistrict, fn ($q, $val) => $q->where('origin_subdistrict', $val))
+            ->when($destProvince, fn ($q, $val) => $q->where('destination_province', $val))
+            ->when($destCity, fn ($q, $val) => $q->where('destination_city', $val))
+            ->when($destDistrict, fn ($q, $val) => $q->where('destination_district', $val))
+            ->when($destSubdistrict, fn ($q, $val) => $q->where('destination_subdistrict', $val))
+            ->when($serviceType, fn ($q, $val) => $q->where('service_type', $val))
+            ->latest();
+
+        if ($request->filled('export')) {
+            $exportItems = (clone $query)->get();
+            $rows = [];
+            foreach ($exportItems as $i => $t) {
+                $rows[] = [
+                    $i + 1,
+                    $t->origin_province ?? '-',
+                    $t->origin_city,
+                    $t->origin_district ?? 'Semua Kec.',
+                    $t->origin_subdistrict ?? 'Semua Kel.',
+                    $t->destination_province ?? '-',
+                    $t->destination_city,
+                    $t->destination_district ?? 'Semua Kec.',
+                    $t->destination_subdistrict ?? 'Semua Kel.',
+                    $t->service_type,
+                    'Rp ' . number_format((float) $t->price_per_kg, 0, ',', '.'),
+                    (float) ($t->min_weight_kg ?? 1) . ' kg',
+                    $t->estimated_days,
+                ];
+            }
+
+            $originFilter = implode(' / ', array_filter([$originProvince, $originCity, $originDistrict, $originSubdistrict]));
+            $destFilter = implode(' / ', array_filter([$destProvince, $destCity, $destDistrict, $destSubdistrict]));
+
+            if ($export = TableExporter::handle(
+                $request->input('export'),
+                'Master Tarif Pengiriman',
+                ['No', 'Prov. Asal', 'Kota Asal', 'Kec. Asal', 'Kel. Asal', 'Prov. Tujuan', 'Kota Tujuan', 'Kec. Tujuan', 'Kel. Tujuan', 'Layanan', 'Tarif / kg', 'Min Berat', 'Estimasi'],
+                $rows,
+                'master_tarif',
+                [
+                    'Pencarian' => $search,
+                    'Asal' => $originFilter,
+                    'Tujuan' => $destFilter,
+                    'Layanan' => $serviceType,
+                ]
+            )) {
+                return $export;
+            }
+        }
+
+        $tariffs = $query->paginate($perPage)->withQueryString();
 
         $provinces = \App\Models\Province::orderBy('name')->pluck('name');
 

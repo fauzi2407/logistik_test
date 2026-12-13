@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Customer;
 use App\Models\User;
+use App\Support\TableExporter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 
@@ -12,17 +13,64 @@ class CustomerController extends Controller
     public function index(Request $request)
     {
         $search = $request->input('search');
-        $customers = Customer::withCount(['deliveryOrders', 'shipments'])
-            ->when($search, function ($query, $search) {
-                $query->where('name', 'like', "%{$search}%")
-                    ->orWhere('customer_code', 'like', "%{$search}%")
-                    ->orWhere('company_name', 'like', "%{$search}%")
-                    ->orWhere('city', 'like', "%{$search}%");
-            })
-            ->latest()
-            ->paginate(10);
+        $customerType = $request->input('customer_type');
+        $perPage = TableExporter::perPage($request, 15);
 
-        return view('customers.index', compact('customers', 'search'));
+        $query = Customer::withCount(['deliveryOrders', 'shipments'])
+            ->when($search, function ($q, $search) {
+                $q->where(function ($sub) use ($search) {
+                    $sub->where('name', 'like', "%{$search}%")
+                        ->orWhere('customer_code', 'like', "%{$search}%")
+                        ->orWhere('company_name', 'like', "%{$search}%")
+                        ->orWhere('phone', 'like', "%{$search}%")
+                        ->orWhere('email', 'like', "%{$search}%")
+                        ->orWhere('city', 'like', "%{$search}%");
+                });
+            })
+            ->when($customerType, function ($q, $customerType) {
+                $q->where('customer_type', $customerType);
+            })
+            ->latest();
+
+        $exportFormat = $request->input('export');
+        if ($exportFormat && in_array(strtolower(trim((string) $exportFormat)), ['excel', 'pdf'], true)) {
+            $rows = [];
+            foreach ((clone $query)->get() as $idx => $c) {
+                $rows[] = [
+                    $idx + 1,
+                    $c->customer_code ?? '-',
+                    $c->name,
+                    strtoupper((string) $c->customer_type),
+                    $c->company_name ?? '-',
+                    $c->phone ?? '-',
+                    $c->email ?? '-',
+                    $c->city ?? '-',
+                    $c->address ?? '-',
+                    (int) $c->delivery_orders_count,
+                    (int) $c->shipments_count,
+                    $c->created_at ? $c->created_at->format('d/m/Y') : '-',
+                ];
+            }
+
+            if ($export = TableExporter::handle(
+                $exportFormat,
+                'Daftar Customer / Klien',
+                ['No', 'Kode Customer', 'Nama Customer', 'Tipe', 'Perusahaan', 'Telepon', 'Email', 'Kota', 'Alamat', 'Total DO', 'Total Resi', 'Tgl Terdaftar'],
+                $rows,
+                'daftar_customer',
+                [
+                    'Pencarian' => $search,
+                    'Tipe Customer' => $customerType ? strtoupper($customerType) : null,
+                ],
+                'landscape'
+            )) {
+                return $export;
+            }
+        }
+
+        $customers = $query->paginate($perPage)->withQueryString();
+
+        return view('customers.index', compact('customers', 'search', 'customerType'));
     }
 
     public function create()

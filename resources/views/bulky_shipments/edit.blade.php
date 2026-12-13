@@ -175,10 +175,19 @@
                 <i class="fa-solid fa-cube text-amber-500 mr-1.5"></i> Spesifikasi Barang Bulky (Berat & Dimensi)
             </h3>
 
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            @php
+                $existingPoRef = ($shipment->deliveryOrder && $shipment->deliveryOrder->items->first())
+                    ? $shipment->deliveryOrder->items->first()->account_ref
+                    : '';
+            @endphp
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
                 <div class="md:col-span-2">
                     <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Nama / Deskripsi Barang Bulky *</label>
                     <input type="text" name="item_description" value="{{ old('item_description', $shipment->item_description) }}" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">No. PO / Kontrak B2B</label>
+                    <input type="text" name="po_reference" value="{{ old('po_reference', $existingPoRef) }}" placeholder="PO-2026-0881" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-mono font-bold text-slate-800">
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Jumlah Koli / Palet *</label>

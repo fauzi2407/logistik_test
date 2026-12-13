@@ -163,6 +163,9 @@ class Courier extends Model
 
         if ($matchedUser) {
             $courier->update(['user_id' => $matchedUser->id]);
+            if (!empty($courier->phone) && self::normalizePhone($matchedUser->phone) !== self::normalizePhone($courier->phone)) {
+                $matchedUser->update(['phone' => $courier->phone]);
+            }
             return $matchedUser;
         }
 

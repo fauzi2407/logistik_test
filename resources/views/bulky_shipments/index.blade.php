@@ -14,12 +14,15 @@
             <h2 class="text-xl font-extrabold text-slate-900 tracking-tight">Pengiriman Bulky (Berat & Dimensi Besar)</h2>
             <p class="text-xs text-slate-500 mt-0.5">Kelola pengiriman kargo/barang berdimensi & berbobot besar dengan tarif hasil kesepakatan (harga nego) di luar pricelist reguler.</p>
         </div>
-        @if(Auth::user()->hasPermission('bulky-shipments.index', 'create'))
-            <a href="{{ route('bulky-shipments.create') }}" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs shadow-md shadow-amber-500/30 transition flex items-center justify-center space-x-1.5 shrink-0">
-                <i class="fa-solid fa-boxes-packing"></i>
-                <span>+ Buat Pengiriman Bulky</span>
-            </a>
-        @endif
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+            @include('partials.export_buttons')
+            @if(Auth::user()->hasPermission('bulky-shipments.index', 'create'))
+                <a href="{{ route('bulky-shipments.create') }}" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs shadow-md shadow-amber-500/30 transition flex items-center justify-center space-x-1.5 shrink-0">
+                    <i class="fa-solid fa-boxes-packing"></i>
+                    <span>+ Buat Pengiriman Bulky</span>
+                </a>
+            @endif
+        </div>
     </div>
 
     <!-- KPI Summary Cards -->
@@ -96,6 +99,7 @@
             </div>
 
             <div class="flex items-end space-x-2">
+                @include('partials.per_page_select', ['default' => 15])
                 <button type="submit" class="flex-1 py-2 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold transition">
                     <i class="fa-solid fa-filter mr-1"></i> Filter
                 </button>
@@ -114,7 +118,7 @@
             <table class="w-full text-left text-xs">
                 <thead class="bg-slate-50 text-slate-500 uppercase tracking-wider font-bold border-b border-slate-100">
                     <tr>
-                        <th class="p-4">No. Resi & Tanggal</th>
+                        <th class="p-4">No. Resi & Dokumen B2B</th>
                         <th class="p-4">Barang Bulky & Customer</th>
                         <th class="p-4">Rute Pengiriman</th>
                         <th class="p-4">Berat & Dimensi</th>
@@ -131,7 +135,19 @@
                                     {{ $s->tracking_number }}
                                 </a>
                                 <div class="text-[10px] text-slate-400 mt-0.5">{{ $s->created_at->format('d/m/Y H:i') }}</div>
-                                <span class="inline-block mt-1 px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-black uppercase">BULKY NEGO</span>
+                                <div class="mt-1 flex flex-wrap gap-1">
+                                    <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-black uppercase">BULKY NEGO</span>
+                                    @if($s->deliveryOrder)
+                                        <a href="{{ route('delivery-orders.show', $s->deliveryOrder->id) }}" class="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 text-[9px] font-mono font-bold hover:bg-indigo-100" title="Lihat Surat Jalan (SJ)">
+                                            SJ: {{ $s->deliveryOrder->do_number }}
+                                        </a>
+                                    @endif
+                                    @if($s->deliveryOrder && $s->deliveryOrder->invoice)
+                                        <a href="{{ route('invoices.show', $s->deliveryOrder->invoice->id) }}" class="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold border {{ $s->deliveryOrder->invoice->status === 'paid' ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100' : 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100' }}" title="Lihat Invoice B2B">
+                                            INV: {{ $s->deliveryOrder->invoice->invoice_number }}
+                                        </a>
+                                    @endif
+                                </div>
                             </td>
                             <td class="p-4">
                                 <div class="font-extrabold text-slate-900">{{ $s->item_description ?? 'Barang Bulky' }}</div>

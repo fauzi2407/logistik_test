@@ -122,7 +122,17 @@
                                         <div class="text-[11px] text-slate-500">{{ $item->recipient_city }} ({{ $item->recipient_address }})</div>
                                     </td>
                                     <td class="p-3">
-                                        <div class="font-semibold text-slate-800">{{ $item->item_name }} ({{ $item->weight_kg }} kg)</div>
+                                        <div class="font-semibold text-slate-800">
+                                            {{ $item->item_name }} ({{ $item->qty }} {{ $item->unit ?? 'Paket' }}, {{ $item->weight_kg }} kg)
+                                            @if($item->shipment && $item->shipment->is_bulky)
+                                                <span class="ml-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-black uppercase">BULKY NEGO</span>
+                                            @endif
+                                        </div>
+                                        @if($item->shipment && $item->shipment->is_bulky && $item->shipment->dimensions)
+                                            <div class="text-[10px] text-amber-700 font-semibold">
+                                                Dimensi: {{ $item->shipment->dimensions }}@if($item->shipment->volume_cbm) • Vol: {{ number_format($item->shipment->volume_cbm, 3, ',', '.') }} m³@endif
+                                            </div>
+                                        @endif
                                         <div class="text-[10px] text-slate-400 font-mono">Ref: {{ $item->account_ref ?? '-' }}</div>
                                     </td>
                                     <td class="p-3 font-mono font-bold text-indigo-600">

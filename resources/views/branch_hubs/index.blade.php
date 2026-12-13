@@ -10,25 +10,37 @@
             <h2 class="text-xl font-extrabold text-slate-900 tracking-tight">Master Data Transit Hub & Cabang Logistik</h2>
             <p class="text-xs text-slate-500 mt-0.5">Kelola titik lokasi gudang transit, sorting hub, dan cabang operasional pengiriman barang.</p>
         </div>
-        <button onclick="document.getElementById('newHubModal').classList.remove('hidden')" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md shadow-indigo-600/30 transition flex items-center justify-center space-x-1.5">
-            <i class="fa-solid fa-warehouse"></i>
-            <span>+ Tambah Transit Hub Baru</span>
-        </button>
+        <div class="flex flex-wrap items-center gap-2">
+            @include('partials.export_buttons')
+            <button onclick="document.getElementById('newHubModal').classList.remove('hidden')" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md shadow-indigo-600/30 transition flex items-center justify-center space-x-1.5">
+                <i class="fa-solid fa-warehouse"></i>
+                <span>+ Tambah Transit Hub Baru</span>
+            </button>
+        </div>
     </div>
 
-    <!-- Search Bar -->
+    <!-- Search & Filter Bar -->
     <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
-        <form action="{{ route('branch-hubs.index') }}" method="GET" class="flex flex-col sm:flex-row items-center gap-3">
+        <form action="{{ route('branch-hubs.index') }}" method="GET" class="flex flex-col md:flex-row items-stretch md:items-center gap-3">
             <div class="relative flex-1 w-full">
                 <input type="text" name="search" value="{{ $search }}" placeholder="Cari kode hub, nama hub, kota, atau penanggung jawab..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800">
                 <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs"></i>
             </div>
-            <div class="flex items-center space-x-2 w-full sm:w-auto">
-                <button type="submit" class="py-2 px-5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition flex-1 sm:flex-none">
-                    <i class="fa-solid fa-filter mr-1"></i> Cari Hub
+            <div class="w-full md:w-52">
+                <select name="city" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800">
+                    <option value="">-- Semua Kota / Kab --</option>
+                    @foreach($cities as $c)
+                        <option value="{{ $c }}" {{ ($city ?? '') === $c ? 'selected' : '' }}>{{ $c }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="flex items-center space-x-2 w-full md:w-auto">
+                @include('partials.per_page_select', ['default' => 15])
+                <button type="submit" class="py-2 px-5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition flex-1 md:flex-none">
+                    <i class="fa-solid fa-filter mr-1"></i> Filter
                 </button>
-                @if($search)
-                    <a href="{{ route('branch-hubs.index') }}" class="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs transition" title="Reset Search">
+                @if($search || ($city ?? null))
+                    <a href="{{ route('branch-hubs.index') }}" class="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs transition" title="Reset Filter">
                         <i class="fa-solid fa-rotate-left"></i>
                     </a>
                 @endif
@@ -89,8 +101,13 @@
                 </tbody>
             </table>
         </div>
-        <div class="p-4 border-t border-slate-100">
-            {{ $hubs->appends(request()->query())->links() }}
+        <div class="p-4 border-t border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="text-xs text-slate-500 font-medium">
+                Menampilkan {{ $hubs->firstItem() ?? 0 }} - {{ $hubs->lastItem() ?? 0 }} dari {{ $hubs->total() }} transit hub
+            </div>
+            <div>
+                {{ $hubs->links() }}
+            </div>
         </div>
     </div>
 </div>

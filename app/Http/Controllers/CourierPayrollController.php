@@ -7,7 +7,9 @@ use App\Models\Courier;
 use App\Models\CourierCashAdvance;
 use App\Models\CourierPayroll;
 use App\Models\Shipment;
+use App\Support\TableExporter;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 
 class CourierPayrollController extends Controller
@@ -25,6 +27,9 @@ class CourierPayrollController extends Controller
     {
         $month = (int) $request->input('month', date('m'));
         $year = (int) $request->input('year', date('Y'));
+        $search = trim((string) $request->input('search', ''));
+        $statusFilter = $request->input('status');
+        $perPage = TableExporter::perPage($request, 15);
         $loggedInCourier = $this->getLoggedInCourier();
 
         $monthsList = [
@@ -35,18 +40,61 @@ class CourierPayrollController extends Controller
 
         // 1. If logged in user is a Courier, display only their paid payroll slips
         if ($loggedInCourier) {
-            $paidPayrolls = CourierPayroll::with(['courier.branchHub', 'courier.vehicle'])
+            $filterYear = $request->input('year');
+            $courierQuery = CourierPayroll::with(['courier.branchHub', 'courier.vehicle'])
                 ->where('courier_id', $loggedInCourier->id)
                 ->where('status', 'paid')
+                ->when($filterYear, fn($q) => $q->where('period_year', (int) $filterYear))
+                ->when($search !== '', fn($q) => $q->where('payroll_code', 'like', "%{$search}%"))
                 ->latest('period_year')
-                ->latest('period_month')
-                ->get();
+                ->latest('period_month');
+
+            $exportFormat = $request->input('export');
+            if ($exportFormat && in_array(strtolower(trim((string) $exportFormat)), ['excel', 'pdf'], true)) {
+                $rows = [];
+                foreach ((clone $courierQuery)->get() as $idx => $p) {
+                    $rows[] = [
+                        $idx + 1,
+                        $p->payroll_code,
+                        ($p->month_name ?? ($monthsList[$p->period_month] ?? $p->period_month)) . ' ' . $p->period_year,
+                        'Rp ' . number_format((float) ($p->basic_salary ?? 0), 0, ',', '.'),
+                        (int) $p->total_deliveries . ' Paket',
+                        'Rp ' . number_format((float) $p->commission_per_delivery, 0, ',', '.'),
+                        'Rp ' . number_format((float) $p->total_commission, 0, ',', '.'),
+                        'Rp ' . number_format((float) ($p->bonus_amount ?? 0), 0, ',', '.'),
+                        'Rp ' . number_format((float) ($p->deduction_amount ?? 0), 0, ',', '.'),
+                        'Rp ' . number_format((float) $p->net_salary, 0, ',', '.'),
+                        $p->payment_method ?: 'Transfer Bank',
+                        $p->payment_date ? $p->payment_date->format('d/m/Y') : '-',
+                    ];
+                }
+
+                if ($export = TableExporter::handle(
+                    $exportFormat,
+                    'Riwayat Slip Gaji Kurir - ' . $loggedInCourier->name,
+                    ['No', 'Kode Slip', 'Periode', 'Gaji Pokok', 'Paket Sukses', 'Komisi / Paket', 'Subtotal Komisi', 'Bonus', 'Potongan', 'Total Gaji Bersih', 'Metode Bayar', 'Tgl Bayar'],
+                    $rows,
+                    'slip_gaji_kurir',
+                    [
+                        'Kurir' => $loggedInCourier->name . ' (' . $loggedInCourier->courier_code . ')',
+                        'Tahun' => $filterYear ?: 'Semua Tahun',
+                        'Pencarian' => $search !== '' ? $search : null,
+                    ],
+                    'landscape'
+                )) {
+                    return $export;
+                }
+            }
+
+            $paidPayrolls = $courierQuery->paginate($perPage)->withQueryString();
 
             return view('courier_payrolls.courier_index', compact(
                 'paidPayrolls',
                 'loggedInCourier',
                 'month',
                 'year',
+                'filterYear',
+                'search',
                 'monthsList'
             ));
         }
@@ -54,10 +102,17 @@ class CourierPayrollController extends Controller
         // 2. Admin / Staff view for all couriers
         $couriers = Courier::with(['branchHub', 'vehicle'])
             ->where('status', '!=', 'off')
+            ->when($search !== '', function ($q) use ($search) {
+                $q->where(function ($sub) use ($search) {
+                    $sub->where('name', 'like', "%{$search}%")
+                        ->orWhere('courier_code', 'like', "%{$search}%")
+                        ->orWhereHas('branchHub', fn($hq) => $hq->where('name', 'like', "%{$search}%"));
+                });
+            })
             ->orderBy('name')
             ->get();
 
-        $payrollsData = [];
+        $allPayrollsData = [];
         $grandTotalDeliveries = 0;
         $grandTotalBasicSalary = 0;
         $grandTotalCommission = 0;
@@ -94,10 +149,14 @@ class CourierPayrollController extends Controller
                 ->sum('amount');
 
             $basicSalary = (float) ($savedPayroll ? $savedPayroll->basic_salary : ($courier->basic_salary ?? 0));
-            $bonus = $savedPayroll ? $savedPayroll->bonus_amount : 0;
-            $deduction = $savedPayroll ? $savedPayroll->deduction_amount : $activeKasbon;
-            $netSalary = $savedPayroll ? $savedPayroll->net_salary : (($basicSalary + $totalCommission + $bonus) - $deduction);
+            $bonus = (float) ($savedPayroll ? $savedPayroll->bonus_amount : 0);
+            $deduction = (float) ($savedPayroll ? $savedPayroll->deduction_amount : $activeKasbon);
+            $netSalary = (float) ($savedPayroll ? $savedPayroll->net_salary : (($basicSalary + $totalCommission + $bonus) - $deduction));
             $status = $savedPayroll ? $savedPayroll->status : 'draft';
+
+            if ($statusFilter && $status !== $statusFilter) {
+                continue;
+            }
 
             if ($status === 'paid') {
                 $totalPaidCount++;
@@ -108,7 +167,7 @@ class CourierPayrollController extends Controller
             $grandTotalCommission += $totalCommission;
             $grandTotalNetSalary += $netSalary;
 
-            $payrollsData[] = [
+            $allPayrollsData[] = [
                 'courier' => $courier,
                 'delivered_count' => $deliveredCount,
                 'basic_salary' => $basicSalary,
@@ -123,10 +182,65 @@ class CourierPayrollController extends Controller
             ];
         }
 
+        $exportFormat = $request->input('export');
+        if ($exportFormat && in_array(strtolower(trim((string) $exportFormat)), ['excel', 'pdf'], true)) {
+            $canViewSalary = Auth::user() && Auth::user()->hasPermission('courier-payrolls.index', 'view_salary');
+            $periodLabel = ($monthsList[$month] ?? $month) . ' ' . $year;
+            $rows = [];
+            foreach ($allPayrollsData as $idx => $item) {
+                $c = $item['courier'];
+                $rows[] = [
+                    $idx + 1,
+                    $c->courier_code ?? '-',
+                    $c->name,
+                    $c->branchHub ? $c->branchHub->name : 'Semua Hub',
+                    $periodLabel,
+                    $canViewSalary ? ('Rp ' . number_format($item['basic_salary'], 0, ',', '.')) : '***',
+                    $item['delivered_count'] . ' Paket',
+                    $canViewSalary ? ('Rp ' . number_format($item['commission_rate'], 0, ',', '.')) : '***',
+                    $canViewSalary ? ('Rp ' . number_format($item['total_commission'], 0, ',', '.')) : '***',
+                    $canViewSalary ? ('Rp ' . number_format($item['bonus'], 0, ',', '.')) : '***',
+                    $canViewSalary ? ('Rp ' . number_format($item['deduction'], 0, ',', '.')) : '***',
+                    $canViewSalary ? ('Rp ' . number_format($item['net_salary'], 0, ',', '.')) : '***',
+                    strtoupper((string) $item['status']),
+                ];
+            }
+
+            if ($export = TableExporter::handle(
+                $exportFormat,
+                'Rekapitulasi Penggajian & Komisi Kurir - ' . $periodLabel,
+                ['No', 'Kode Kurir', 'Nama Kurir', 'Hub', 'Periode', 'Gaji Pokok', 'Paket Terantar', 'Komisi / Paket', 'Subtotal Komisi', 'Bonus', 'Potongan', 'Total Gaji Bersih', 'Status'],
+                $rows,
+                'rekap_gaji_kurir_' . $year . '_' . str_pad((string) $month, 2, '0', STR_PAD_LEFT),
+                [
+                    'Periode' => $periodLabel,
+                    'Pencarian' => $search !== '' ? $search : null,
+                    'Status' => $statusFilter ? strtoupper($statusFilter) : null,
+                ],
+                'landscape'
+            )) {
+                return $export;
+            }
+        }
+
+        $totalCouriersCount = count($allPayrollsData);
+        $currentPage = LengthAwarePaginator::resolveCurrentPage();
+        $slicedItems = array_slice($allPayrollsData, ($currentPage - 1) * $perPage, $perPage);
+        $payrollsData = (new LengthAwarePaginator(
+            $slicedItems,
+            $totalCouriersCount,
+            $perPage,
+            $currentPage,
+            ['path' => $request->url()]
+        ))->withQueryString();
+
         return view('courier_payrolls.index', compact(
             'payrollsData',
+            'totalCouriersCount',
             'month',
             'year',
+            'search',
+            'statusFilter',
             'monthsList',
             'grandTotalDeliveries',
             'grandTotalBasicSalary',

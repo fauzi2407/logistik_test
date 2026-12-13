@@ -10,7 +10,8 @@
             <h2 class="text-xl font-extrabold text-slate-900 tracking-tight">Manajemen Role & Hak Akses Sistem</h2>
             <p class="text-xs text-slate-500 mt-0.5">Kelola role pengguna dan konfigurasikan matriks hak akses CRUD (View, Create, Edit, Delete) per menu.</p>
         </div>
-        <div class="flex items-center space-x-2">
+        <div class="flex flex-wrap items-center gap-2">
+            @include('partials.export_buttons')
             <a href="{{ route('menus.index') }}" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">
                 <i class="fa-solid fa-list-check mr-1.5"></i> Kelola Struktur Menu
             </a>
@@ -20,9 +21,37 @@
         </div>
     </div>
 
+    <!-- Filter & Search Bar -->
+    <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+        <form action="{{ route('roles.index') }}" method="GET" class="flex flex-col md:flex-row items-stretch md:items-center gap-3">
+            <div class="relative flex-1 w-full">
+                <input type="text" name="search" value="{{ $search ?? '' }}" placeholder="Cari nama role, slug, atau deskripsi..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800">
+                <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs"></i>
+            </div>
+            <div class="w-full md:w-44">
+                <select name="type" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800">
+                    <option value="">-- Semua Tipe --</option>
+                    <option value="system" {{ ($type ?? '') === 'system' ? 'selected' : '' }}>System Role</option>
+                    <option value="custom" {{ ($type ?? '') === 'custom' ? 'selected' : '' }}>Custom Role</option>
+                </select>
+            </div>
+            <div class="flex items-center space-x-2 w-full md:w-auto">
+                @include('partials.per_page_select', ['default' => 15])
+                <button type="submit" class="py-2 px-5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition flex-1 md:flex-none">
+                    <i class="fa-solid fa-filter mr-1"></i> Filter
+                </button>
+                @if(!empty($search) || !empty($type))
+                    <a href="{{ route('roles.index') }}" class="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs transition" title="Reset Filter">
+                        <i class="fa-solid fa-rotate-left"></i>
+                    </a>
+                @endif
+            </div>
+        </form>
+    </div>
+
     <!-- Roles Grid Cards -->
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-        @foreach($roles as $role)
+        @forelse($roles as $role)
             <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 flex flex-col justify-between space-y-4 hover:border-indigo-300 transition">
                 <div>
                     <div class="flex items-center justify-between mb-2">
@@ -58,7 +87,20 @@
                     </div>
                 </div>
             </div>
-        @endforeach
+        @empty
+            <div class="col-span-full bg-white rounded-2xl border border-slate-200/80 shadow-sm p-10 text-center text-slate-400 text-xs font-semibold">
+                Tidak ada data role ditemukan.
+            </div>
+        @endforelse
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div class="text-xs text-slate-500 font-medium">
+            Menampilkan {{ $roles->firstItem() ?? 0 }} - {{ $roles->lastItem() ?? 0 }} dari {{ $roles->total() }} role
+        </div>
+        <div>
+            {{ $roles->links() }}
+        </div>
     </div>
 </div>
 

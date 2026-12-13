@@ -9,9 +9,12 @@
             <h2 class="text-xl font-extrabold text-slate-900 tracking-tight">Manifes Penugasan Kurir</h2>
             <p class="text-xs text-slate-500 mt-0.5">Kelola penugasan kurir untuk Pickup, Delivery, dan Transfer Antar Hub Logistik.</p>
         </div>
-        <button onclick="document.getElementById('newAssignmentModal').classList.remove('hidden'); filterShipmentsByCourierHub();" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md shadow-indigo-600/30 transition flex items-center">
-            <i class="fa-solid fa-plus mr-1.5"></i> Buat Penugasan Baru
-        </button>
+        <div class="flex flex-wrap items-center gap-2">
+            @include('partials.export_buttons')
+            <button onclick="document.getElementById('newAssignmentModal').classList.remove('hidden'); filterShipmentsByCourierHub();" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md shadow-indigo-600/30 transition flex items-center">
+                <i class="fa-solid fa-plus mr-1.5"></i> Buat Penugasan Baru
+            </button>
+        </div>
     </div>
 
     <!-- Filter Bar -->
@@ -38,7 +41,16 @@
                     <option value="cancelled" {{ $status == 'cancelled' ? 'selected' : '' }}>Cancelled</option>
                 </select>
 
+                <select name="courier_id" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800">
+                    <option value="">Semua Kurir</option>
+                    @foreach($allCouriers as $c)
+                        <option value="{{ $c->id }}" {{ $courierId == $c->id ? 'selected' : '' }}>{{ $c->name }}</option>
+                    @endforeach
+                </select>
+
                 <input type="date" name="date" value="{{ $date ?? '' }}" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800">
+
+                @include('partials.per_page_select', ['default' => 15])
 
                 <div class="flex items-center space-x-1">
                     <button type="submit" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs transition">

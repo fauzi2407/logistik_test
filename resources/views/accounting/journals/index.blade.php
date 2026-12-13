@@ -11,8 +11,9 @@
             <p class="text-xs text-slate-500 mt-0.5">Catatan pencatatan ganda (double-entry) transaksi keuangan logistik.</p>
         </div>
 
-        <div class="flex items-center space-x-2">
-            <a href="{{ route('accounting.journals.create') }}" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md transition">
+        <div class="flex flex-wrap items-center gap-2">
+            @include('partials.export_buttons')
+            <a href="{{ route('accounting.journals.create') }}" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md transition">
                 <i class="fa-solid fa-plus mr-1.5"></i> Buat Jurnal Baru
             </a>
         </div>
@@ -20,18 +21,24 @@
 
     <!-- Filter Form -->
     <form action="{{ route('accounting.journals.index') }}" method="GET" class="p-4 bg-white rounded-2xl border border-slate-200/80 shadow-sm flex flex-wrap items-center justify-between gap-3 text-xs font-bold">
-        <div class="flex items-center space-x-2">
+        <div class="flex flex-wrap items-center gap-2">
             <span class="text-slate-500">Rentang Tanggal:</span>
-            <input type="date" name="start_date" value="{{ $startDate }}" class="px-3 py-1.5 rounded-xl border border-slate-300">
+            <input type="date" name="start_date" value="{{ $startDate }}" class="px-3 py-2 rounded-xl border border-slate-300">
             <span class="text-slate-400">s/d</span>
-            <input type="date" name="end_date" value="{{ $endDate }}" class="px-3 py-1.5 rounded-xl border border-slate-300">
+            <input type="date" name="end_date" value="{{ $endDate }}" class="px-3 py-2 rounded-xl border border-slate-300">
         </div>
 
-        <div class="flex items-center space-x-2">
-            <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari No. Jurnal / Ref / Memo..." class="px-3 py-1.5 rounded-xl border border-slate-300 w-64">
-            <button type="submit" class="px-4 py-1.5 rounded-xl bg-slate-900 text-white font-bold hover:bg-slate-800 transition">
+        <div class="flex flex-wrap items-center gap-2">
+            <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari No. Jurnal / Ref / Memo..." class="px-3 py-2 rounded-xl border border-slate-300 w-56 sm:w-64">
+            @include('partials.per_page_select', ['default' => 15])
+            <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 text-white font-bold hover:bg-slate-800 transition">
                 <i class="fa-solid fa-magnifying-glass mr-1"></i> Filter
             </button>
+            @if(request()->filled('search') || request()->filled('start_date') || request()->filled('end_date'))
+                <a href="{{ route('accounting.journals.index') }}" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold transition">
+                    Reset
+                </a>
+            @endif
         </div>
     </form>
 
@@ -39,8 +46,11 @@
     <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
         <div class="p-4 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
             <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider">
-                <i class="fa-solid fa-book text-indigo-600 mr-2"></i> Transaksi Jurnal Umum
+                <i class="fa-solid fa-book text-indigo-600 mr-2"></i> Transaksi Jurnal Umum (Total {{ number_format($journals->total(), 0, ',', '.') }})
             </h3>
+            @if($journals->total() > 0)
+                <span class="text-[11px] font-semibold text-slate-500">Menampilkan {{ $journals->firstItem() }}–{{ $journals->lastItem() }} dari {{ $journals->total() }}</span>
+            @endif
         </div>
 
         <div class="overflow-x-auto">

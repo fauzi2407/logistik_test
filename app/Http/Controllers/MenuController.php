@@ -5,16 +5,66 @@ namespace App\Http\Controllers;
 use App\Models\Menu;
 use App\Models\Role;
 use App\Models\RoleMenuPermission;
+use App\Support\TableExporter;
 use Illuminate\Http\Request;
 
 class MenuController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $menus = Menu::with('parent')->orderBy('sort_order', 'asc')->get();
-        $parentMenus = Menu::whereNull('parent_id')->orderBy('title')->get();
+        $search = $request->input('search');
+        $isActive = $request->input('is_active');
+        $perPage = TableExporter::perPage($request, 15);
 
-        return view('menus.index', compact('menus', 'parentMenus'));
+        $query = Menu::with('parent')
+            ->when($search, function ($q) use ($search) {
+                $q->where(function ($sub) use ($search) {
+                    $sub->where('title', 'like', "%{$search}%")
+                        ->orWhere('route', 'like', "%{$search}%")
+                        ->orWhere('icon', 'like', "%{$search}%");
+                });
+            })
+            ->when($isActive !== null && $isActive !== '', function ($q) use ($isActive) {
+                $q->where('is_active', (bool) ((int) $isActive));
+            })
+            ->orderBy('sort_order', 'asc')
+            ->orderBy('id', 'asc');
+
+        if ($request->filled('export')) {
+            $exportItems = (clone $query)->get();
+            $rows = [];
+            foreach ($exportItems as $i => $m) {
+                $rows[] = [
+                    $i + 1,
+                    '#' . $m->sort_order,
+                    $m->title,
+                    $m->route ?: '-',
+                    $m->icon ?: '-',
+                    $m->parent ? $m->parent->title : '-',
+                    $m->is_active ? 'Aktif' : 'Non-Aktif',
+                ];
+            }
+
+            if ($export = TableExporter::handle(
+                $request->input('export'),
+                'Manajemen Menu & Navigasi Aplikasi',
+                ['No', 'Urutan', 'Judul Menu', 'Route Name', 'Icon', 'Parent Menu', 'Status'],
+                $rows,
+                'manajemen_menu',
+                [
+                    'Pencarian' => $search,
+                    'Status' => $isActive === '1' ? 'Aktif' : ($isActive === '0' ? 'Non-Aktif' : ''),
+                ]
+            )) {
+                return $export;
+            }
+        }
+
+        $menus = $query->paginate($perPage)->withQueryString();
+        $parentMenus = Menu::whereNull('parent_id')->orderBy('title')->get();
+        $allParentMenus = $parentMenus;
+
+        return view('menus.index', compact('menus', 'parentMenus', 'allParentMenus', 'search', 'isActive'));
     }
 
     public function store(Request $request)

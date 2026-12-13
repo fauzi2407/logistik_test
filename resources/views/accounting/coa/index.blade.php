@@ -10,17 +10,49 @@
             <h2 class="text-xl font-extrabold text-slate-900 tracking-tight">Master Chart of Accounts (COA)</h2>
             <p class="text-xs text-slate-500 mt-0.5">Pengelolaan bagan akun standar akuntansi perusahaaan logistik.</p>
         </div>
-        <button onclick="document.getElementById('addCoaModal').classList.remove('hidden')" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md transition">
-            <i class="fa-solid fa-plus mr-1.5"></i> Tambah Akun COA
-        </button>
+        <div class="flex flex-wrap items-center gap-2">
+            @include('partials.export_buttons')
+            <button onclick="document.getElementById('addCoaModal').classList.remove('hidden')" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md transition">
+                <i class="fa-solid fa-plus mr-1.5"></i> Tambah Akun COA
+            </button>
+        </div>
     </div>
+
+    <!-- Filter Form -->
+    <form action="{{ route('accounting.coa.index') }}" method="GET" class="p-4 bg-white rounded-2xl border border-slate-200/80 shadow-sm flex flex-wrap items-center justify-between gap-3 text-xs font-bold">
+        <div class="flex flex-wrap items-center gap-2 flex-1">
+            <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari kode, nama akun, atau keterangan..." class="px-3 py-2 rounded-xl border border-slate-300 text-slate-800 w-full sm:w-72">
+            <select name="type" onchange="this.form.submit()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-800">
+                <option value="">Semua Tipe Akun</option>
+                <option value="Asset" {{ request('type') === 'Asset' ? 'selected' : '' }}>Asset (Aktiva)</option>
+                <option value="Liability" {{ request('type') === 'Liability' ? 'selected' : '' }}>Liability (Kewajiban)</option>
+                <option value="Equity" {{ request('type') === 'Equity' ? 'selected' : '' }}>Equity (Modal)</option>
+                <option value="Revenue" {{ request('type') === 'Revenue' ? 'selected' : '' }}>Revenue (Pendapatan)</option>
+                <option value="Expense" {{ request('type') === 'Expense' ? 'selected' : '' }}>Expense (Beban)</option>
+            </select>
+        </div>
+        <div class="flex items-center gap-2">
+            @include('partials.per_page_select', ['default' => 15])
+            <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold transition">
+                <i class="fa-solid fa-magnifying-glass mr-1"></i> Filter
+            </button>
+            @if(request()->filled('search') || request()->filled('type'))
+                <a href="{{ route('accounting.coa.index') }}" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold transition">
+                    Reset
+                </a>
+            @endif
+        </div>
+    </form>
 
     <!-- Table -->
     <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
         <div class="p-4 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
             <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider">
-                <i class="fa-solid fa-list-ol text-indigo-600 mr-2"></i> Daftar Akun Keuangan (Total {{ count($accounts) }} Akun)
+                <i class="fa-solid fa-list-ol text-indigo-600 mr-2"></i> Daftar Akun Keuangan (Total {{ number_format($accounts->total(), 0, ',', '.') }} Akun)
             </h3>
+            @if($accounts->total() > 0)
+                <span class="text-[11px] font-semibold text-slate-500">Menampilkan {{ $accounts->firstItem() }}–{{ $accounts->lastItem() }} dari {{ $accounts->total() }}</span>
+            @endif
         </div>
 
         <div class="overflow-x-auto">
@@ -87,6 +119,12 @@
                 </tbody>
             </table>
         </div>
+
+        @if($accounts->hasPages())
+            <div class="p-4 border-t border-slate-100">
+                {{ $accounts->links() }}
+            </div>
+        @endif
     </div>
 </div>
 

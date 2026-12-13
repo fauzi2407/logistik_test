@@ -15,9 +15,10 @@
             </div>
             <p class="text-xs text-slate-500 mt-1">Kelola seluruh resi pengiriman, filter layanan ekspedisi, status tracking transit, dan penugasan kurir.</p>
         </div>
-        <div class="flex items-center space-x-3 w-full md:w-auto">
+        <div class="flex flex-wrap items-center gap-2 w-full md:w-auto justify-end">
+            @include('partials.export_buttons')
             @if(Auth::user()->hasPermission('shipments.index', 'create'))
-                <a href="{{ route('shipments.create') }}" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md shadow-indigo-600/30 transition flex items-center space-x-2 flex-shrink-0">
+                <a href="{{ route('shipments.create') }}" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md shadow-indigo-600/30 transition flex items-center space-x-2 flex-shrink-0">
                     <i class="fa-solid fa-plus"></i>
                     <span>Buat Resi Baru</span>
                 </a>
@@ -85,7 +86,7 @@
 
         <form method="GET" action="{{ route('shipments.index') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
             <!-- 1. Search Query -->
-            <div class="lg:col-span-4 relative">
+            <div class="lg:col-span-3 relative">
                 <label class="block text-[10px] font-black uppercase text-slate-500 mb-1">Cari Kata Kunci</label>
                 <div class="relative">
                     <input type="text" name="search" value="{{ $search ?? '' }}" placeholder="No Resi, Pengirim, Penerima, Kota..." 
@@ -108,7 +109,7 @@
             </div>
 
             <!-- 3. Filter Status Transit -->
-            <div class="lg:col-span-3">
+            <div class="lg:col-span-2">
                 <label class="block text-[10px] font-black uppercase text-slate-500 mb-1">Status Transit</label>
                 <select name="status" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
                     <option value="">Semua Status Transit</option>
@@ -139,9 +140,10 @@
                 @endif
             </div>
 
-            <!-- 5. Tombol Filter & Reset -->
-            <div class="lg:col-span-1 flex items-end">
-                <button type="submit" class="w-full py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md shadow-indigo-600/30 transition flex items-center justify-center space-x-1.5 h-[38px]">
+            <!-- 5. Per Page & Tombol Filter -->
+            <div class="lg:col-span-3 flex items-end gap-2">
+                @include('partials.per_page_select', ['default' => 15])
+                <button type="submit" class="flex-1 py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md shadow-indigo-600/30 transition flex items-center justify-center space-x-1.5 h-[36px]">
                     <i class="fa-solid fa-filter text-xs"></i>
                     <span>Filter</span>
                 </button>

@@ -5,15 +5,62 @@ namespace App\Http\Controllers;
 use App\Models\Menu;
 use App\Models\Role;
 use App\Models\RoleMenuPermission;
+use App\Support\TableExporter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
 class RoleController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $roles = Role::withCount('permissions')->orderBy('id', 'asc')->get();
-        return view('roles.index', compact('roles'));
+        $search = $request->input('search');
+        $type = $request->input('type');
+        $perPage = TableExporter::perPage($request, 15);
+
+        $query = Role::withCount('permissions')
+            ->when($search, function ($q) use ($search) {
+                $q->where(function ($sub) use ($search) {
+                    $sub->where('name', 'like', "%{$search}%")
+                        ->orWhere('slug', 'like', "%{$search}%")
+                        ->orWhere('description', 'like', "%{$search}%");
+                });
+            })
+            ->when($type === 'system', fn ($q) => $q->where('is_system', true))
+            ->when($type === 'custom', fn ($q) => $q->where('is_system', false))
+            ->orderBy('id', 'asc');
+
+        if ($request->filled('export')) {
+            $exportItems = (clone $query)->get();
+            $rows = [];
+            foreach ($exportItems as $i => $role) {
+                $rows[] = [
+                    $i + 1,
+                    $role->name,
+                    $role->slug,
+                    $role->is_system ? 'System Role' : 'Custom Role',
+                    (int) ($role->permissions_count ?? 0),
+                    $role->description ?: '-',
+                ];
+            }
+
+            if ($export = TableExporter::handle(
+                $request->input('export'),
+                'Manajemen Role & Hak Akses Sistem',
+                ['No', 'Nama Role', 'Slug', 'Tipe Role', 'Jumlah Permission', 'Deskripsi'],
+                $rows,
+                'manajemen_role',
+                [
+                    'Pencarian' => $search,
+                    'Tipe' => $type === 'system' ? 'System Role' : ($type === 'custom' ? 'Custom Role' : ''),
+                ]
+            )) {
+                return $export;
+            }
+        }
+
+        $roles = $query->paginate($perPage)->withQueryString();
+
+        return view('roles.index', compact('roles', 'search', 'type'));
     }
 
     public function store(Request $request)

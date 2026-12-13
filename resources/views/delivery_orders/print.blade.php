@@ -106,7 +106,14 @@
                     <td style="font-family: monospace; font-weight: bold;">
                         {{ $item->account_ref ?? '-' }}
                     </td>
-                    <td>{{ $item->item_name }} ({{ $item->qty }} {{ $item->unit ?? 'Paket' }}, {{ $item->weight_kg }} kg)</td>
+                    <td>
+                        {{ $item->item_name }} ({{ $item->qty }} {{ $item->unit ?? 'Paket' }}, {{ $item->weight_kg }} kg)
+                        @if($item->shipment && $item->shipment->is_bulky)
+                            <br><span style="color: #b45309; font-weight: bold; font-size: 10px;">
+                                [BULKY] {{ $item->shipment->dimensions ?? '' }}@if($item->shipment->volume_cbm) • Vol: {{ number_format($item->shipment->volume_cbm, 3, ',', '.') }} m³@endif
+                            </span>
+                        @endif
+                    </td>
                     <td style="font-family: monospace; font-weight: bold; color: #4338ca;">
                         {{ $item->tracking_number ?? '-' }}
                     </td>

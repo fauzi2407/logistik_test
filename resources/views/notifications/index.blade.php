@@ -22,6 +22,8 @@
         </div>
 
         <div class="flex items-center space-x-2 flex-wrap gap-2">
+            @include('partials.export_buttons')
+
             @if(Auth::user()->isAdmin())
                 <button type="button" onclick="openBroadcastModal()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md shadow-indigo-600/30 transition flex items-center">
                     <i class="fa-solid fa-bullhorn mr-1.5"></i> Kirim Broadcast
@@ -50,35 +52,47 @@
     </div>
 
     <!-- Filter Tabs & Search Bar -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <!-- Tabs -->
-        <div class="flex items-center space-x-1.5 bg-slate-200/70 p-1 rounded-2xl">
-            <a href="{{ route('notifications.index', ['filter' => 'all', 'search' => $search]) }}" 
+        <div class="flex items-center space-x-1.5 bg-slate-200/70 p-1 rounded-2xl shrink-0">
+            <a href="{{ route('notifications.index', array_filter(['filter' => 'all', 'type' => $type ?? null, 'search' => $search, 'per_page' => request('per_page')])) }}" 
                 class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition {{ $filter === 'all' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900' }}">
                 Semua ({{ $totalCount }})
             </a>
-            <a href="{{ route('notifications.index', ['filter' => 'unread', 'search' => $search]) }}" 
+            <a href="{{ route('notifications.index', array_filter(['filter' => 'unread', 'type' => $type ?? null, 'search' => $search, 'per_page' => request('per_page')])) }}" 
                 class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center space-x-1 {{ $filter === 'unread' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-600 hover:text-slate-900' }}">
                 <span>Belum Dibaca</span>
                 @if($unreadCount > 0)
                     <span class="px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[10px] font-extrabold ml-1">{{ $unreadCount }}</span>
                 @endif
             </a>
-            <a href="{{ route('notifications.index', ['filter' => 'read', 'search' => $search]) }}" 
+            <a href="{{ route('notifications.index', array_filter(['filter' => 'read', 'type' => $type ?? null, 'search' => $search, 'per_page' => request('per_page')])) }}" 
                 class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition {{ $filter === 'read' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900' }}">
                 Sudah Dibaca ({{ $readCount }})
             </a>
         </div>
 
-        <!-- Search Form -->
-        <form action="{{ route('notifications.index') }}" method="GET" class="relative sm:w-64">
+        <!-- Filter & Search Form -->
+        <form action="{{ route('notifications.index') }}" method="GET" class="flex flex-wrap items-center gap-2">
             @if($filter !== 'all') <input type="hidden" name="filter" value="{{ $filter }}"> @endif
-            <input type="text" name="search" value="{{ $search }}" placeholder="Cari isi notifikasi..." 
-                class="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800 bg-white focus:ring-2 focus:ring-indigo-500">
-            <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs"></i>
-            @if($search)
-                <a href="{{ route('notifications.index', ['filter' => $filter]) }}" class="absolute right-3 top-2 text-slate-400 hover:text-slate-600 text-xs" title="Clear">
-                    <i class="fa-solid fa-xmark"></i>
+            <div class="relative flex-1 sm:flex-none sm:w-52">
+                <input type="text" name="search" value="{{ $search }}" placeholder="Cari isi notifikasi..." 
+                    class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800 bg-white focus:ring-2 focus:ring-indigo-500">
+                <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs"></i>
+            </div>
+            <select name="type" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800">
+                <option value="">-- Semua Kategori --</option>
+                @foreach($types as $t)
+                    <option value="{{ $t }}" {{ ($type ?? '') === $t ? 'selected' : '' }}>{{ ucfirst($t) }}</option>
+                @endforeach
+            </select>
+            @include('partials.per_page_select', ['default' => 15])
+            <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition">
+                <i class="fa-solid fa-filter mr-1"></i> Filter
+            </button>
+            @if($search || ($type ?? null) || $filter !== 'all')
+                <a href="{{ route('notifications.index') }}" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs transition" title="Reset Filter">
+                    <i class="fa-solid fa-rotate-left"></i>
                 </a>
             @endif
         </form>
@@ -172,7 +186,7 @@
                         @endif
                     </p>
                 </div>
-                @if($search || $filter !== 'all')
+                @if($search || ($type ?? null) || $filter !== 'all')
                     <div class="pt-1">
                         <a href="{{ route('notifications.index') }}" class="text-xs font-bold text-indigo-600 hover:underline">
                             Lihat Semua Notifikasi
@@ -184,16 +198,14 @@
     </div>
 
     <!-- Pagination Footer -->
-    @if($notifications->hasPages())
-        <div class="pt-4 border-t border-slate-200 flex items-center justify-between">
-            <div class="text-xs text-slate-500 font-medium">
-                Menampilkan {{ $notifications->firstItem() }} - {{ $notifications->lastItem() }} dari {{ $notifications->total() }} Notifikasi
-            </div>
-            <div>
-                {{ $notifications->links() }}
-            </div>
+    <div class="pt-4 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div class="text-xs text-slate-500 font-medium">
+            Menampilkan {{ $notifications->firstItem() ?? 0 }} - {{ $notifications->lastItem() ?? 0 }} dari {{ $notifications->total() }} Notifikasi
         </div>
-    @endif
+        <div>
+            {{ $notifications->links() }}
+        </div>
+    </div>
 </div>
 
 <!-- Modal Broadcast (Admin Only) -->

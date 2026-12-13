@@ -6,7 +6,9 @@ use App\Models\BranchHub;
 use App\Models\Courier;
 use App\Models\User;
 use App\Models\Vehicle;
+use App\Support\TableExporter;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -15,24 +17,87 @@ class CourierController extends Controller
 {
     public function index(Request $request)
     {
+        // Auto-link any unlinked couriers whose phone or name matches an unlinked courier user account
+        foreach (Courier::whereNull('user_id')->get() as $unlinked) {
+            Courier::resolveUserForCourier($unlinked);
+        }
+
         $search = $request->input('search');
-        $couriers = Courier::with(['branchHub', 'vehicle', 'user'])
+        $status = $request->input('status');
+        $branchHubId = $request->input('branch_hub_id');
+        $perPage = TableExporter::perPage($request, 15);
+
+        $query = Courier::with(['branchHub', 'vehicle', 'user'])
             ->when($search, function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('courier_code', 'like', "%{$search}%")
-                  ->orWhere('ktp_number', 'like', "%{$search}%")
-                  ->orWhere('phone', 'like', "%{$search}%");
+                $q->where(function ($sub) use ($search) {
+                    $sub->where('name', 'like', "%{$search}%")
+                        ->orWhere('courier_code', 'like', "%{$search}%")
+                        ->orWhere('ktp_number', 'like', "%{$search}%")
+                        ->orWhere('phone', 'like', "%{$search}%")
+                        ->orWhereHas('user', function ($uq) use ($search) {
+                            $uq->where('email', 'like', "%{$search}%");
+                        });
+                });
             })
-            ->latest()
-            ->paginate(10)
-            ->withQueryString();
+            ->when($status, function ($q) use ($status) {
+                $q->where('status', $status);
+            })
+            ->when($branchHubId, function ($q) use ($branchHubId) {
+                $q->where('branch_hub_id', $branchHubId);
+            })
+            ->latest();
+
+        if ($request->filled('export')) {
+            $exportItems = (clone $query)->get();
+            $canViewSalary = Auth::user() && Auth::user()->hasPermission('couriers.index', 'view_salary');
+            $selectedHub = $branchHubId ? BranchHub::find($branchHubId) : null;
+            $rows = [];
+            foreach ($exportItems as $i => $cr) {
+                $regionParts = array_filter([$cr->subdistrict, $cr->district, $cr->city, $cr->province]);
+                $fullAddress = trim(($cr->address ? $cr->address . ' ' : '') . (!empty($regionParts) ? implode(', ', $regionParts) : '') . ($cr->postal_code ? ' (' . $cr->postal_code . ')' : ''));
+                $rows[] = [
+                    $i + 1,
+                    $cr->courier_code,
+                    $cr->name,
+                    $cr->user ? $cr->user->email : 'Belum terhubung',
+                    $cr->phone,
+                    $cr->emergency_phone ?? '-',
+                    $cr->ktp_number ?? '-',
+                    $cr->license_number ?? '-',
+                    $cr->birth_date ? \Carbon\Carbon::parse($cr->birth_date)->format('d/m/Y') : '-',
+                    $fullAddress ?: '-',
+                    $cr->vehicle ? $cr->vehicle->plate_number . ' (' . $cr->vehicle->vehicle_type . ')' : 'Tanpa Armada',
+                    $cr->branchHub ? $cr->branchHub->name : 'Tanpa Hub',
+                    $canViewSalary ? 'Rp ' . number_format((float) ($cr->basic_salary ?? 0), 0, ',', '.') : 'Rahasia',
+                    $canViewSalary ? 'Rp ' . number_format((float) ($cr->commission_per_delivery ?? 0), 0, ',', '.') : 'Rahasia',
+                    strtoupper(str_replace('_', ' ', (string) $cr->status)),
+                ];
+            }
+
+            if ($export = TableExporter::handle(
+                $request->input('export'),
+                'Master Data Kurir / Driver',
+                ['No', 'Kode Kurir', 'Nama Kurir', 'Akun Login', 'No. HP', 'Kontak Darurat', 'NIK KTP', 'No. SIM', 'Tgl Lahir', 'Alamat', 'Armada', 'Hub Cabang', 'Gaji Pokok', 'Komisi/Paket', 'Status'],
+                $rows,
+                'master_kurir',
+                [
+                    'Pencarian' => $search,
+                    'Status' => $status ? strtoupper(str_replace('_', ' ', $status)) : '',
+                    'Hub Cabang' => $selectedHub ? $selectedHub->name : '',
+                ]
+            )) {
+                return $export;
+            }
+        }
+
+        $couriers = $query->paginate($perPage)->withQueryString();
 
         $hubs = BranchHub::orderBy('name')->get();
         $vehicles = Vehicle::where('status', '!=', 'maintenance')->orderBy('plate_number')->get();
         $courierUsers = User::where('role', 'courier')->orderBy('name')->get();
         $linkedUserIds = Courier::whereNotNull('user_id')->pluck('user_id')->all();
 
-        return view('couriers.index', compact('couriers', 'hubs', 'vehicles', 'courierUsers', 'linkedUserIds', 'search'));
+        return view('couriers.index', compact('couriers', 'hubs', 'vehicles', 'courierUsers', 'linkedUserIds', 'search', 'status', 'branchHubId'));
     }
 
     public function store(Request $request)

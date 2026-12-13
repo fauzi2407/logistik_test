@@ -9,24 +9,40 @@
             <h2 class="text-xl font-extrabold text-slate-900 tracking-tight">Master Data Kurir / Driver</h2>
             <p class="text-xs text-slate-500 mt-0.5">Kelola data personalia kurir, tanggal lahir, NIK KTP, berkas dokumen/foto, gaji pokok & armada.</p>
         </div>
-        <button onclick="openNewCourierModal()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md shadow-indigo-600/30 transition flex items-center">
-            <i class="fa-solid fa-plus mr-1.5"></i> Tambah Kurir Baru
-        </button>
+        <div class="flex flex-wrap items-center gap-2">
+            @include('partials.export_buttons')
+            <button onclick="openNewCourierModal()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md shadow-indigo-600/30 transition flex items-center">
+                <i class="fa-solid fa-plus mr-1.5"></i> Tambah Kurir Baru
+            </button>
+        </div>
     </div>
 
     <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
-        <div class="p-4 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider">
+        <div class="p-4 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider shrink-0">
                 <i class="fa-solid fa-id-card-clip text-indigo-600 mr-1.5"></i> Daftar Kurir Operasional
             </h3>
-            <form method="GET" action="{{ route('couriers.index') }}" class="flex items-center space-x-2">
-                <input type="text" name="search" value="{{ $search ?? '' }}" placeholder="🔍 Cari nama, kode, KTP, HP kurir..." class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800 w-64 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
-                <button type="submit" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs transition">
-                    Cari
+            <form method="GET" action="{{ route('couriers.index') }}" class="flex flex-wrap items-center gap-2">
+                <input type="text" name="search" value="{{ $search ?? '' }}" placeholder="🔍 Cari nama, kode, KTP, HP, email..." class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800 w-56 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                <select name="status" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800">
+                    <option value="">-- Semua Status --</option>
+                    <option value="available" {{ ($status ?? '') === 'available' ? 'selected' : '' }}>Available</option>
+                    <option value="on_duty" {{ ($status ?? '') === 'on_duty' ? 'selected' : '' }}>On Duty</option>
+                    <option value="off" {{ ($status ?? '') === 'off' ? 'selected' : '' }}>Off</option>
+                </select>
+                <select name="branch_hub_id" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800">
+                    <option value="">-- Semua Hub --</option>
+                    @foreach($hubs as $hb)
+                        <option value="{{ $hb->id }}" {{ (string) ($branchHubId ?? '') === (string) $hb->id ? 'selected' : '' }}>{{ $hb->name }}</option>
+                    @endforeach
+                </select>
+                @include('partials.per_page_select', ['default' => 15])
+                <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs transition">
+                    <i class="fa-solid fa-filter mr-1"></i> Filter
                 </button>
-                @if(!empty($search))
-                    <a href="{{ route('couriers.index') }}" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-600 font-bold text-xs hover:bg-slate-200">
-                        Reset
+                @if(!empty($search) || !empty($status) || !empty($branchHubId))
+                    <a href="{{ route('couriers.index') }}" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-600 font-bold text-xs hover:bg-slate-200" title="Reset Filter">
+                        <i class="fa-solid fa-rotate-left"></i>
                     </a>
                 @endif
             </form>
@@ -168,269 +184,6 @@
                                 </form>
                             </td>
                         </tr>
-
-                        <!-- Edit Modal per Courier -->
-                        <div id="editCourierModal_{{ $cr->id }}" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
-                            <div class="bg-white rounded-2xl max-w-3xl w-full p-6 space-y-4 shadow-2xl text-left max-h-[92vh] overflow-y-auto">
-                                <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                                    <div class="flex items-center gap-2">
-                                        <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-sm">
-                                            <i class="fa-solid fa-user-pen"></i>
-                                        </div>
-                                        <div>
-                                            <h3 class="font-extrabold text-slate-900 text-sm">Edit Data Kurir - {{ $cr->name }}</h3>
-                                            <p class="text-[11px] text-slate-500 font-mono">{{ $cr->courier_code }}</p>
-                                        </div>
-                                    </div>
-                                    <button onclick="document.getElementById('editCourierModal_{{ $cr->id }}').classList.add('hidden')" class="text-slate-400 hover:text-slate-600">
-                                        <i class="fa-solid fa-xmark text-lg"></i>
-                                    </button>
-                                </div>
-                                <form action="{{ route('couriers.update', $cr->id) }}" method="POST" enctype="multipart/form-data" class="space-y-4">
-                                    @csrf
-                                    @method('PUT')
-
-                                    <!-- Bagian 1: Identitas Dasar & Kontak -->
-                                    <div class="space-y-2">
-                                        <h4 class="text-xs font-black text-slate-700 uppercase tracking-wider border-b border-slate-100 pb-1">
-                                            <i class="fa-solid fa-address-card text-indigo-600 mr-1"></i> Identitas Diri & Kontak Kurir
-                                        </h4>
-                                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                            <div>
-                                                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Nama Lengkap Kurir *</label>
-                                                <input type="text" name="name" value="{{ $cr->name }}" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800">
-                                            </div>
-                                            <div>
-                                                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Nomor HP / WhatsApp *</label>
-                                                <input type="text" name="phone" value="{{ $cr->phone }}" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800">
-                                            </div>
-                                        </div>
-
-                                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                                            <div>
-                                                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Nomor KTP (NIK)</label>
-                                                <input type="text" name="ktp_number" value="{{ $cr->ktp_number }}" placeholder="3201xxxxxxxxxxxx" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800">
-                                            </div>
-                                            <div>
-                                                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Tanggal Lahir</label>
-                                                <input type="date" name="birth_date" value="{{ $cr->birth_date }}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800">
-                                            </div>
-                                            <div>
-                                                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Kontak Darurat</label>
-                                                <input type="text" name="emergency_phone" value="{{ $cr->emergency_phone }}" placeholder="081377665544 (Kerabat)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800">
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <!-- Bagian 2: Hirarki Wilayah Indonesia untuk Alamat Kurir -->
-                                    <div class="space-y-1.5 pt-1">
-                                        <label class="block text-[11px] font-extrabold text-slate-700 uppercase tracking-wider">
-                                            <i class="fa-solid fa-map-location-dot text-indigo-600 mr-1"></i> Hirarki Wilayah Alamat Tinggal Kurir
-                                        </label>
-                                        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">
-                                            <div>
-                                                <label class="block font-bold text-slate-700 mb-0.5">Provinsi</label>
-                                                <select name="province" id="edit_courier_prov_select_{{ $cr->id }}" onchange="onEditCourierProvChange({{ $cr->id }}, this.value)" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 font-semibold text-slate-800">
-                                                    <option value="">-- Pilih Provinsi --</option>
-                                                </select>
-                                            </div>
-                                            <div>
-                                                <label class="block font-bold text-slate-700 mb-0.5">Kota / Kab</label>
-                                                <select name="city" id="edit_courier_city_select_{{ $cr->id }}" onchange="onEditCourierCityChange({{ $cr->id }}, this.value)" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 font-bold text-indigo-700">
-                                                    <option value="">-- Pilih Kota/Kab --</option>
-                                                </select>
-                                            </div>
-                                            <div>
-                                                <label class="block font-bold text-slate-700 mb-0.5">Kecamatan</label>
-                                                <select name="district" id="edit_courier_dist_select_{{ $cr->id }}" onchange="onEditCourierDistChange({{ $cr->id }}, this.value)" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 font-semibold text-slate-800">
-                                                    <option value="">-- Pilih Kecamatan --</option>
-                                                </select>
-                                            </div>
-                                            <div>
-                                                <label class="block font-bold text-slate-700 mb-0.5">Kelurahan</label>
-                                                <select name="subdistrict" id="edit_courier_subdist_select_{{ $cr->id }}" onchange="onEditCourierSubdistChange({{ $cr->id }}, this.value)" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 font-semibold text-slate-800">
-                                                    <option value="">-- Pilih Kelurahan --</option>
-                                                </select>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                        <div>
-                                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Kode Pos Rumah</label>
-                                            <input type="text" name="postal_code" id="edit_courier_postal_input_{{ $cr->id }}" value="{{ $cr->postal_code }}" placeholder="12430" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold text-indigo-600">
-                                        </div>
-                                        <div>
-                                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Alamat Jalan / Detail Rumah</label>
-                                            <input type="text" name="address" value="{{ $cr->address }}" placeholder="Jl. Merdeka No. 45 RT 02/05" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800">
-                                        </div>
-                                    </div>
-
-                                    <!-- Bagian 3: Financial Info: Gaji Pokok & Komisi -->
-                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-indigo-50/60 p-3 rounded-xl border border-indigo-100">
-                                        <div>
-                                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Gaji Pokok Kurir (Rp) *</label>
-                                            <input type="number" name="basic_salary" value="{{ old('basic_salary', $cr->basic_salary ?? 0) }}" min="0" step="1000" required {{ Auth::user()->hasPermission('couriers.index', 'edit_salary') ? '' : 'readonly title="Akses edit gaji dibatasi"' }} class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-black text-indigo-700 {{ Auth::user()->hasPermission('couriers.index', 'edit_salary') ? '' : 'bg-slate-100 cursor-not-allowed' }}">
-                                        </div>
-                                        <div>
-                                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Komisi per Paket (Rp) *</label>
-                                            <input type="number" name="commission_per_delivery" value="{{ $cr->commission_per_delivery }}" min="0" step="500" required {{ Auth::user()->hasPermission('couriers.index', 'edit_salary') ? '' : 'readonly title="Akses edit komisi dibatasi"' }} class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-black text-emerald-600 {{ Auth::user()->hasPermission('couriers.index', 'edit_salary') ? '' : 'bg-slate-100 cursor-not-allowed' }}">
-                                        </div>
-                                    </div>
-
-                                    <!-- Bagian 4: Kendaraan & Penempatan -->
-                                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
-                                        <div>
-                                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Nomor SIM</label>
-                                            <input type="text" name="license_number" value="{{ $cr->license_number }}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800">
-                                        </div>
-                                        <div>
-                                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Pilih Armada</label>
-                                            <select name="vehicle_id" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800">
-                                                <option value="">-- Pilih Armada Kendaraan --</option>
-                                                @foreach($vehicles as $vh)
-                                                    <option value="{{ $vh->id }}" {{ $cr->vehicle_id == $vh->id ? 'selected' : '' }}>{{ $vh->plate_number }} ({{ $vh->vehicle_type }})</option>
-                                                @endforeach
-                                            </select>
-                                        </div>
-                                        <div>
-                                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Pilih Hub Cabang</label>
-                                            <select name="branch_hub_id" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800">
-                                                <option value="">-- Tanpa Hub --</option>
-                                                @foreach($hubs as $hb)
-                                                    <option value="{{ $hb->id }}" {{ $cr->branch_hub_id == $hb->id ? 'selected' : '' }}>{{ $hb->name }} ({{ $hb->city }})</option>
-                                                @endforeach
-                                            </select>
-                                        </div>
-                                        <div>
-                                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Status Operational *</label>
-                                            <select name="status" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800">
-                                                <option value="available" {{ $cr->status == 'available' ? 'selected' : '' }}>Available</option>
-                                                <option value="on_duty" {{ $cr->status == 'on_duty' ? 'selected' : '' }}>On Duty</option>
-                                                <option value="off" {{ $cr->status == 'off' ? 'selected' : '' }}>Off</option>
-                                            </select>
-                                        </div>
-                                    </div>
-
-                                    <!-- Bagian 4b: Akun Login Kurir -->
-                                    <div class="p-3 rounded-xl border border-emerald-200 bg-emerald-50/50 space-y-2.5">
-                                        <h4 class="text-xs font-black text-emerald-800 uppercase tracking-wider flex items-center">
-                                            <i class="fa-solid fa-key text-emerald-600 mr-1.5"></i> Akun Login Portal Kurir
-                                        </h4>
-                                        <div>
-                                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Hubungkan ke Akun User (Role Kurir)</label>
-                                            <select name="user_id" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800">
-                                                <option value="">-- Tidak Terhubung / Pilih Akun --</option>
-                                                @foreach($courierUsers as $cu)
-                                                    @php
-                                                        $isUsedByOther = in_array($cu->id, $linkedUserIds) && $cr->user_id != $cu->id;
-                                                    @endphp
-                                                    @if(!$isUsedByOther)
-                                                        <option value="{{ $cu->id }}" {{ $cr->user_id == $cu->id ? 'selected' : '' }}>
-                                                            {{ $cu->name }} ({{ $cu->email }}{{ $cu->phone ? ' • ' . $cu->phone : '' }})
-                                                        </option>
-                                                    @endif
-                                                @endforeach
-                                            </select>
-                                        </div>
-                                        @if(!$cr->user_id)
-                                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-emerald-200/70">
-                                                <div>
-                                                    <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">Atau Buat Akun Baru (Email)</label>
-                                                    <input type="email" name="login_email" autocomplete="off" placeholder="kurir@domain.com" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800">
-                                                </div>
-                                                <div>
-                                                    <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">Password Login (min 6 karakter)</label>
-                                                    <input type="password" name="login_password" autocomplete="new-password" placeholder="••••••••" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800">
-                                                </div>
-                                            </div>
-                                        @endif
-                                        <p class="text-[10px] text-emerald-700">Nomor HP & nama pada akun login akan otomatis disamakan dengan data kurir ini saat disimpan.</p>
-                                    </div>
-
-                                    <!-- Bagian 5: Upload Berkas & Foto Dokumen Kurir -->
-                                    <div class="space-y-2 pt-2 border-t border-slate-100">
-                                        <h4 class="text-xs font-black text-slate-700 uppercase tracking-wider flex items-center justify-between">
-                                            <span><i class="fa-solid fa-file-arrow-up text-indigo-600 mr-1"></i> Upload Foto & Berkas Dokumen Kurir</span>
-                                            <span class="text-[10px] text-slate-400 font-normal lowercase">(format jpg/png, max 5MB per file)</span>
-                                        </h4>
-
-                                        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                                            <!-- Foto Terkini Kurir -->
-                                            <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1.5">
-                                                <label class="block text-[11px] font-bold text-slate-700 flex items-center justify-between">
-                                                    <span><i class="fa-solid fa-camera text-indigo-500 mr-1"></i> Foto Terkini Kurir</span>
-                                                    @if($cr->latest_photo)
-                                                        <a href="{{ asset('storage/' . $cr->latest_photo) }}" target="_blank" class="text-[10px] text-indigo-600 font-bold hover:underline">Lihat Foto</a>
-                                                    @endif
-                                                </label>
-                                                <input type="file" name="latest_photo" accept="image/*" class="w-full text-[11px] text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[10px] file:font-bold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
-                                            </div>
-
-                                            <!-- Foto KTP -->
-                                            <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1.5">
-                                                <label class="block text-[11px] font-bold text-slate-700 flex items-center justify-between">
-                                                    <span><i class="fa-solid fa-id-card text-blue-500 mr-1"></i> Foto KTP Asli</span>
-                                                    @if($cr->ktp_photo)
-                                                        <a href="{{ asset('storage/' . $cr->ktp_photo) }}" target="_blank" class="text-[10px] text-blue-600 font-bold hover:underline">Lihat KTP</a>
-                                                    @endif
-                                                </label>
-                                                <input type="file" name="ktp_photo" accept="image/*" class="w-full text-[11px] text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[10px] file:font-bold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
-                                            </div>
-
-                                            <!-- Foto Ijazah Terakhir -->
-                                            <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1.5">
-                                                <label class="block text-[11px] font-bold text-slate-700 flex items-center justify-between">
-                                                    <span><i class="fa-solid fa-graduation-cap text-amber-500 mr-1"></i> Foto Ijazah Terakhir</span>
-                                                    @if($cr->ijazah_photo)
-                                                        <a href="{{ asset('storage/' . $cr->ijazah_photo) }}" target="_blank" class="text-[10px] text-amber-600 font-bold hover:underline">Lihat Ijazah</a>
-                                                    @endif
-                                                </label>
-                                                <input type="file" name="ijazah_photo" accept="image/*" class="w-full text-[11px] text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[10px] file:font-bold file:bg-amber-50 file:text-amber-700 hover:file:bg-amber-100">
-                                            </div>
-
-                                            <!-- Foto Kendaraan -->
-                                            <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1.5">
-                                                <label class="block text-[11px] font-bold text-slate-700 flex items-center justify-between">
-                                                    <span><i class="fa-solid fa-motorcycle text-purple-500 mr-1"></i> Foto Kendaraan</span>
-                                                    @if($cr->vehicle_photo)
-                                                        <a href="{{ asset('storage/' . $cr->vehicle_photo) }}" target="_blank" class="text-[10px] text-purple-600 font-bold hover:underline">Lihat Kendaraan</a>
-                                                    @endif
-                                                </label>
-                                                <input type="file" name="vehicle_photo" accept="image/*" class="w-full text-[11px] text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[10px] file:font-bold file:bg-purple-50 file:text-purple-700 hover:file:bg-purple-100">
-                                            </div>
-
-                                            <!-- Foto STNK -->
-                                            <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1.5">
-                                                <label class="block text-[11px] font-bold text-slate-700 flex items-center justify-between">
-                                                    <span><i class="fa-solid fa-file-lines text-teal-500 mr-1"></i> Foto STNK</span>
-                                                    @if($cr->stnk_photo)
-                                                        <a href="{{ asset('storage/' . $cr->stnk_photo) }}" target="_blank" class="text-[10px] text-teal-600 font-bold hover:underline">Lihat STNK</a>
-                                                    @endif
-                                                </label>
-                                                <input type="file" name="stnk_photo" accept="image/*" class="w-full text-[11px] text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[10px] file:font-bold file:bg-teal-50 file:text-teal-700 hover:file:bg-teal-100">
-                                            </div>
-
-                                            <!-- Foto SIM -->
-                                            <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1.5">
-                                                <label class="block text-[11px] font-bold text-slate-700 flex items-center justify-between">
-                                                    <span><i class="fa-solid fa-address-card text-emerald-500 mr-1"></i> Foto SIM</span>
-                                                    @if($cr->sim_photo)
-                                                        <a href="{{ asset('storage/' . $cr->sim_photo) }}" target="_blank" class="text-[10px] text-emerald-600 font-bold hover:underline">Lihat SIM</a>
-                                                    @endif
-                                                </label>
-                                                <input type="file" name="sim_photo" accept="image/*" class="w-full text-[11px] text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[10px] file:font-bold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100">
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div class="pt-3 flex justify-end space-x-2 border-t border-slate-100">
-                                        <button type="button" onclick="document.getElementById('editCourierModal_{{ $cr->id }}').classList.add('hidden')" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-600 font-bold text-xs">Batal</button>
-                                        <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs">Simpan Perubahan Kurir</button>
-                                    </div>
-                                </form>
-                            </div>
-                        </div>
                     @empty
                         <tr>
                             <td colspan="8" class="p-8 text-center text-slate-400 font-semibold">
@@ -442,13 +195,287 @@
             </table>
         </div>
 
-        @if($couriers->hasPages())
-            <div class="p-4 border-t border-slate-100 bg-slate-50/50">
+        <div class="p-4 border-t border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="text-xs text-slate-500 font-medium">
+                Menampilkan {{ $couriers->firstItem() ?? 0 }} - {{ $couriers->lastItem() ?? 0 }} dari {{ $couriers->total() }} kurir
+            </div>
+            <div>
                 {{ $couriers->links() }}
             </div>
-        @endif
+        </div>
     </div>
 </div>
+
+<!-- Edit Modals per Courier (Placed outside table so HTML5 forms submit cleanly) -->
+@foreach($couriers as $cr)
+<div id="editCourierModal_{{ $cr->id }}" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-2xl max-w-3xl w-full p-6 space-y-4 shadow-2xl text-left max-h-[92vh] overflow-y-auto">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-sm">
+                    <i class="fa-solid fa-user-pen"></i>
+                </div>
+                <div>
+                    <h3 class="font-extrabold text-slate-900 text-sm">Edit Data Kurir - {{ $cr->name }}</h3>
+                    <p class="text-[11px] text-slate-500 font-mono">{{ $cr->courier_code }}</p>
+                </div>
+            </div>
+            <button type="button" onclick="document.getElementById('editCourierModal_{{ $cr->id }}').classList.add('hidden')" class="text-slate-400 hover:text-slate-600">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+        </div>
+        <form action="{{ route('couriers.update', $cr->id, false) }}" method="POST" enctype="multipart/form-data" autocomplete="off" class="space-y-4">
+            @csrf
+            @method('PUT')
+
+            <!-- Bagian 1: Identitas Dasar & Kontak -->
+            <div class="space-y-2">
+                <h4 class="text-xs font-black text-slate-700 uppercase tracking-wider border-b border-slate-100 pb-1">
+                    <i class="fa-solid fa-address-card text-indigo-600 mr-1"></i> Identitas Diri & Kontak Kurir
+                </h4>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Nama Lengkap Kurir *</label>
+                        <input type="text" name="name" value="{{ $cr->name }}" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Nomor HP / WhatsApp *</label>
+                        <input type="text" name="phone" value="{{ $cr->phone }}" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Nomor KTP (NIK)</label>
+                        <input type="text" name="ktp_number" value="{{ $cr->ktp_number }}" placeholder="3201xxxxxxxxxxxx" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Tanggal Lahir</label>
+                        <input type="date" name="birth_date" value="{{ $cr->birth_date ? \Carbon\Carbon::parse($cr->birth_date)->format('Y-m-d') : '' }}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Kontak Darurat</label>
+                        <input type="text" name="emergency_phone" value="{{ $cr->emergency_phone }}" placeholder="081377665544 (Kerabat)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bagian 2: Hirarki Wilayah Indonesia untuk Alamat Kurir -->
+            <div class="space-y-1.5 pt-1">
+                <label class="block text-[11px] font-extrabold text-slate-700 uppercase tracking-wider">
+                    <i class="fa-solid fa-map-location-dot text-indigo-600 mr-1"></i> Hirarki Wilayah Alamat Tinggal Kurir
+                </label>
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-0.5">Provinsi</label>
+                        <select name="province" id="edit_courier_prov_select_{{ $cr->id }}" onchange="onEditCourierProvChange({{ $cr->id }}, this.value)" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 font-semibold text-slate-800">
+                            <option value="">-- Pilih Provinsi --</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-0.5">Kota / Kab</label>
+                        <select name="city" id="edit_courier_city_select_{{ $cr->id }}" onchange="onEditCourierCityChange({{ $cr->id }}, this.value)" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 font-bold text-indigo-700">
+                            <option value="">-- Pilih Kota/Kab --</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-0.5">Kecamatan</label>
+                        <select name="district" id="edit_courier_dist_select_{{ $cr->id }}" onchange="onEditCourierDistChange({{ $cr->id }}, this.value)" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 font-semibold text-slate-800">
+                            <option value="">-- Pilih Kecamatan --</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-0.5">Kelurahan</label>
+                        <select name="subdistrict" id="edit_courier_subdist_select_{{ $cr->id }}" onchange="onEditCourierSubdistChange({{ $cr->id }}, this.value)" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 font-semibold text-slate-800">
+                            <option value="">-- Pilih Kelurahan --</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Kode Pos Rumah</label>
+                    <input type="text" name="postal_code" id="edit_courier_postal_input_{{ $cr->id }}" value="{{ $cr->postal_code }}" placeholder="12430" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold text-indigo-600">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Alamat Jalan / Detail Rumah</label>
+                    <input type="text" name="address" value="{{ $cr->address }}" placeholder="Jl. Merdeka No. 45 RT 02/05" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800">
+                </div>
+            </div>
+
+            <!-- Bagian 3: Financial Info: Gaji Pokok & Komisi -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-indigo-50/60 p-3 rounded-xl border border-indigo-100">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Gaji Pokok Kurir (Rp) *</label>
+                    <input type="number" name="basic_salary" value="{{ (int) ($cr->basic_salary ?? 0) }}" min="0" step="any" required {{ Auth::user()->hasPermission('couriers.index', 'edit_salary') ? '' : 'readonly title="Akses edit gaji dibatasi"' }} class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-black text-indigo-700 {{ Auth::user()->hasPermission('couriers.index', 'edit_salary') ? '' : 'bg-slate-100 cursor-not-allowed' }}">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Komisi per Paket (Rp) *</label>
+                    <input type="number" name="commission_per_delivery" value="{{ (int) ($cr->commission_per_delivery ?? 0) }}" min="0" step="any" required {{ Auth::user()->hasPermission('couriers.index', 'edit_salary') ? '' : 'readonly title="Akses edit komisi dibatasi"' }} class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-black text-emerald-600 {{ Auth::user()->hasPermission('couriers.index', 'edit_salary') ? '' : 'bg-slate-100 cursor-not-allowed' }}">
+                </div>
+            </div>
+
+            <!-- Bagian 4: Kendaraan & Penempatan -->
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Nomor SIM</label>
+                    <input type="text" name="license_number" value="{{ $cr->license_number }}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Pilih Armada</label>
+                    <select name="vehicle_id" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800">
+                        <option value="">-- Pilih Armada Kendaraan --</option>
+                        @foreach($vehicles as $vh)
+                            <option value="{{ $vh->id }}" {{ $cr->vehicle_id == $vh->id ? 'selected' : '' }}>{{ $vh->plate_number }} ({{ $vh->vehicle_type }})</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Pilih Hub Cabang</label>
+                    <select name="branch_hub_id" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800">
+                        <option value="">-- Tanpa Hub --</option>
+                        @foreach($hubs as $hb)
+                            <option value="{{ $hb->id }}" {{ $cr->branch_hub_id == $hb->id ? 'selected' : '' }}>{{ $hb->name }} ({{ $hb->city }})</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Status Operational *</label>
+                    <select name="status" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800">
+                        <option value="available" {{ $cr->status == 'available' ? 'selected' : '' }}>Available</option>
+                        <option value="on_duty" {{ $cr->status == 'on_duty' ? 'selected' : '' }}>On Duty</option>
+                        <option value="off" {{ $cr->status == 'off' ? 'selected' : '' }}>Off</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Bagian 4b: Akun Login Kurir -->
+            <div class="p-3 rounded-xl border border-emerald-200 bg-emerald-50/50 space-y-2.5">
+                <h4 class="text-xs font-black text-emerald-800 uppercase tracking-wider flex items-center">
+                    <i class="fa-solid fa-key text-emerald-600 mr-1.5"></i> Akun Login Portal Kurir
+                </h4>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Hubungkan ke Akun User (Role Kurir)</label>
+                    <select name="user_id" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800">
+                        <option value="">-- Tidak Terhubung / Pilih Akun --</option>
+                        @foreach($courierUsers as $cu)
+                            @php
+                                $isUsedByOther = in_array($cu->id, $linkedUserIds) && $cr->user_id != $cu->id;
+                            @endphp
+                            @if(!$isUsedByOther)
+                                <option value="{{ $cu->id }}" {{ $cr->user_id == $cu->id ? 'selected' : '' }}>
+                                    {{ $cu->name }} ({{ $cu->email }}{{ $cu->phone ? ' • ' . $cu->phone : '' }})
+                                </option>
+                            @endif
+                        @endforeach
+                    </select>
+                </div>
+                @if(!$cr->user_id)
+                    <div class="pt-1 border-t border-emerald-200/70 space-y-2">
+                        <label class="inline-flex items-center space-x-2 text-[11px] font-bold text-emerald-800 cursor-pointer">
+                            <input type="checkbox" onchange="toggleCourierLoginFields('edit_login_wrap_{{ $cr->id }}', this.checked)" class="rounded border-emerald-400 text-emerald-600">
+                            <span>Atau buat akun login baru untuk kurir ini</span>
+                        </label>
+                        <div id="edit_login_wrap_{{ $cr->id }}" class="grid grid-cols-1 sm:grid-cols-2 gap-3 hidden">
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">Email Login Baru *</label>
+                                <input type="email" name="login_email" disabled autocomplete="off" placeholder="kurir@domain.com" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">Password Login (min 6 karakter) *</label>
+                                <input type="password" name="login_password" disabled autocomplete="new-password" placeholder="••••••••" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800">
+                            </div>
+                        </div>
+                    </div>
+                @endif
+                <p class="text-[10px] text-emerald-700">Nomor HP & nama pada akun login akan otomatis disamakan dengan data kurir ini saat disimpan.</p>
+            </div>
+
+            <!-- Bagian 5: Upload Berkas & Foto Dokumen Kurir -->
+            <div class="space-y-2 pt-2 border-t border-slate-100">
+                <h4 class="text-xs font-black text-slate-700 uppercase tracking-wider flex items-center justify-between">
+                    <span><i class="fa-solid fa-file-arrow-up text-indigo-600 mr-1"></i> Upload Foto & Berkas Dokumen Kurir</span>
+                    <span class="text-[10px] text-slate-400 font-normal lowercase">(format jpg/png, max 5MB per file)</span>
+                </h4>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                    <!-- Foto Terkini Kurir -->
+                    <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1.5">
+                        <label class="block text-[11px] font-bold text-slate-700 flex items-center justify-between">
+                            <span><i class="fa-solid fa-camera text-indigo-500 mr-1"></i> Foto Terkini Kurir</span>
+                            @if($cr->latest_photo)
+                                <a href="{{ asset('storage/' . $cr->latest_photo) }}" target="_blank" class="text-[10px] text-indigo-600 font-bold hover:underline">Lihat Foto</a>
+                            @endif
+                        </label>
+                        <input type="file" name="latest_photo" accept="image/*" class="w-full text-[11px] text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[10px] file:font-bold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
+                    </div>
+
+                    <!-- Foto KTP -->
+                    <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1.5">
+                        <label class="block text-[11px] font-bold text-slate-700 flex items-center justify-between">
+                            <span><i class="fa-solid fa-id-card text-blue-500 mr-1"></i> Foto KTP Asli</span>
+                            @if($cr->ktp_photo)
+                                <a href="{{ asset('storage/' . $cr->ktp_photo) }}" target="_blank" class="text-[10px] text-blue-600 font-bold hover:underline">Lihat KTP</a>
+                            @endif
+                        </label>
+                        <input type="file" name="ktp_photo" accept="image/*" class="w-full text-[11px] text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[10px] file:font-bold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
+                    </div>
+
+                    <!-- Foto Ijazah Terakhir -->
+                    <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1.5">
+                        <label class="block text-[11px] font-bold text-slate-700 flex items-center justify-between">
+                            <span><i class="fa-solid fa-graduation-cap text-amber-500 mr-1"></i> Foto Ijazah Terakhir</span>
+                            @if($cr->ijazah_photo)
+                                <a href="{{ asset('storage/' . $cr->ijazah_photo) }}" target="_blank" class="text-[10px] text-amber-600 font-bold hover:underline">Lihat Ijazah</a>
+                            @endif
+                        </label>
+                        <input type="file" name="ijazah_photo" accept="image/*" class="w-full text-[11px] text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[10px] file:font-bold file:bg-amber-50 file:text-amber-700 hover:file:bg-amber-100">
+                    </div>
+
+                    <!-- Foto Kendaraan -->
+                    <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1.5">
+                        <label class="block text-[11px] font-bold text-slate-700 flex items-center justify-between">
+                            <span><i class="fa-solid fa-motorcycle text-purple-500 mr-1"></i> Foto Kendaraan</span>
+                            @if($cr->vehicle_photo)
+                                <a href="{{ asset('storage/' . $cr->vehicle_photo) }}" target="_blank" class="text-[10px] text-purple-600 font-bold hover:underline">Lihat Kendaraan</a>
+                            @endif
+                        </label>
+                        <input type="file" name="vehicle_photo" accept="image/*" class="w-full text-[11px] text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[10px] file:font-bold file:bg-purple-50 file:text-purple-700 hover:file:bg-purple-100">
+                    </div>
+
+                    <!-- Foto STNK -->
+                    <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1.5">
+                        <label class="block text-[11px] font-bold text-slate-700 flex items-center justify-between">
+                            <span><i class="fa-solid fa-file-lines text-teal-500 mr-1"></i> Foto STNK</span>
+                            @if($cr->stnk_photo)
+                                <a href="{{ asset('storage/' . $cr->stnk_photo) }}" target="_blank" class="text-[10px] text-teal-600 font-bold hover:underline">Lihat STNK</a>
+                            @endif
+                        </label>
+                        <input type="file" name="stnk_photo" accept="image/*" class="w-full text-[11px] text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[10px] file:font-bold file:bg-teal-50 file:text-teal-700 hover:file:bg-teal-100">
+                    </div>
+
+                    <!-- Foto SIM -->
+                    <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1.5">
+                        <label class="block text-[11px] font-bold text-slate-700 flex items-center justify-between">
+                            <span><i class="fa-solid fa-address-card text-emerald-500 mr-1"></i> Foto SIM</span>
+                            @if($cr->sim_photo)
+                                <a href="{{ asset('storage/' . $cr->sim_photo) }}" target="_blank" class="text-[10px] text-emerald-600 font-bold hover:underline">Lihat SIM</a>
+                            @endif
+                        </label>
+                        <input type="file" name="sim_photo" accept="image/*" class="w-full text-[11px] text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[10px] file:font-bold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100">
+                    </div>
+                </div>
+            </div>
+
+            <div class="pt-3 flex justify-end space-x-2 border-t border-slate-100">
+                <button type="button" onclick="document.getElementById('editCourierModal_{{ $cr->id }}').classList.add('hidden')" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-600 font-bold text-xs">Batal</button>
+                <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs">Simpan Perubahan Kurir</button>
+            </div>
+        </form>
+    </div>
+</div>
+@endforeach
 
 <!-- Modal Create Baru -->
 <div id="newCourierModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
@@ -467,7 +494,7 @@
                 <i class="fa-solid fa-xmark text-lg"></i>
             </button>
         </div>
-        <form action="{{ route('couriers.store') }}" method="POST" enctype="multipart/form-data" class="space-y-4">
+        <form action="{{ route('couriers.store', [], false) }}" method="POST" enctype="multipart/form-data" autocomplete="off" class="space-y-4">
             @csrf
 
             <!-- Bagian 1: Identitas Dasar & Kontak -->
@@ -610,14 +637,20 @@
                         @endforeach
                     </select>
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-emerald-200/70">
-                    <div>
-                        <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">Atau Buat Akun Login Baru (Email)</label>
-                        <input type="email" name="login_email" autocomplete="off" placeholder="contoh: rama@antaranwargaexpress.com" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800">
-                    </div>
-                    <div>
-                        <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">Password Login (min 6 karakter)</label>
-                        <input type="password" name="login_password" autocomplete="new-password" placeholder="••••••••" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800">
+                <div class="pt-1 border-t border-emerald-200/70 space-y-2">
+                    <label class="inline-flex items-center space-x-2 text-[11px] font-bold text-emerald-800 cursor-pointer">
+                        <input type="checkbox" onchange="toggleCourierLoginFields('create_login_wrap', this.checked)" class="rounded border-emerald-400 text-emerald-600">
+                        <span>Atau buat akun login baru sekalian</span>
+                    </label>
+                    <div id="create_login_wrap" class="grid grid-cols-1 sm:grid-cols-2 gap-3 hidden">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">Email Login Baru *</label>
+                            <input type="email" name="login_email" disabled autocomplete="off" placeholder="contoh: rama@antaranwargaexpress.com" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">Password Login (min 6 karakter) *</label>
+                            <input type="password" name="login_password" disabled autocomplete="new-password" placeholder="••••••••" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800">
+                        </div>
                     </div>
                 </div>
                 <p class="text-[10px] text-emerald-700">Isi Email & Password di atas untuk langsung membuat akun login kurir, atau pilih akun yang sudah ada. Nomor HP & nama akun login otomatis disamakan dengan data kurir.</p>
@@ -903,6 +936,19 @@
                 }
                 onEditCourierSubdistChange(courierId, subdistSelect.value);
             });
+    }
+
+    function toggleCourierLoginFields(wrapId, enabled) {
+        const wrap = document.getElementById(wrapId);
+        if (!wrap) return;
+        const inputs = wrap.querySelectorAll('input');
+        if (enabled) {
+            wrap.classList.remove('hidden');
+            inputs.forEach(inp => { inp.disabled = false; inp.required = true; });
+        } else {
+            wrap.classList.add('hidden');
+            inputs.forEach(inp => { inp.value = ''; inp.disabled = true; inp.required = false; });
+        }
     }
 
     function onEditCourierSubdistChange(courierId, subdistName) {

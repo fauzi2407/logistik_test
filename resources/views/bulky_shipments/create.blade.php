@@ -210,10 +210,14 @@
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
                 <div class="md:col-span-2">
                     <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Nama / Deskripsi Barang Bulky *</label>
                     <input type="text" name="item_description" value="{{ old('item_description') }}" required placeholder="Contoh: Mesin Kompresor Industri / 4 Palet Material Bangunan / Sofa Set" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">No. PO / Kontrak B2B (Opsional)</label>
+                    <input type="text" name="po_reference" value="{{ old('po_reference') }}" placeholder="Contoh: PO-2026-0881" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-mono font-bold text-slate-800">
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Jumlah Koli / Palet / Unit *</label>
@@ -315,6 +319,39 @@
             <div>
                 <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Catatan Negosiasi & Instruksi Khusus</label>
                 <textarea name="negotiation_notes" rows="2" placeholder="Contoh: Deal harga Rp 2.500.000 via Pak Budi (Sales), sudah termasuk tenaga bongkar 2 orang & terpal..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800">{{ old('negotiation_notes') }}</textarea>
+            </div>
+
+            <!-- Dokumen B2B: Surat Jalan (SJ) & Invoice Otomatis -->
+            <div class="p-4 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-3">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <div class="text-xs font-extrabold text-indigo-900 uppercase tracking-wider flex items-center">
+                            <i class="fa-solid fa-file-invoice-dollar text-indigo-600 mr-1.5"></i> Dokumen B2B: Surat Jalan (SJ) & Invoice Penagihan
+                        </div>
+                        <p class="text-[11px] text-indigo-700 mt-0.5">Surat Jalan (DO/SJ) otomatis diterbitkan. Centang opsi di bawah untuk langsung menerbitkan Invoice B2B.</p>
+                    </div>
+                    <span class="px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-[10px] font-black uppercase self-start">AUTO SJ + INVOICE</span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
+                    <div>
+                        <label class="inline-flex items-center space-x-2 text-xs font-bold text-slate-800 cursor-pointer">
+                            <input type="hidden" name="auto_create_invoice" value="0">
+                            <input type="checkbox" name="auto_create_invoice" id="autoCreateInvoiceChk" value="1" {{ old('auto_create_invoice', '1') == '1' ? 'checked' : '' }} onchange="toggleInvoiceOptions(this.checked)" class="rounded border-indigo-400 text-indigo-600 focus:ring-indigo-500">
+                            <span>Otomatis Terbitkan Invoice B2B</span>
+                        </label>
+                    </div>
+                    <div id="invoiceDueDateWrap">
+                        <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">Jatuh Tempo Invoice (TOP)</label>
+                        <input type="date" name="invoice_due_date" value="{{ old('invoice_due_date', date('Y-m-d', strtotime('+14 days'))) }}" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800">
+                    </div>
+                    <div id="invoicePpnWrap">
+                        <label class="inline-flex items-center space-x-2 text-xs font-bold text-indigo-800 cursor-pointer bg-white px-3 py-2 rounded-xl border border-indigo-200 w-full">
+                            <input type="checkbox" name="include_ppn" id="includePpnChk" value="1" {{ old('include_ppn') ? 'checked' : '' }} onchange="recalculateBulky()" class="rounded border-indigo-400 text-indigo-600">
+                            <span>Tambah PPN 11% di Invoice</span>
+                        </label>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -612,9 +649,20 @@
         const nego = parseFloat(document.getElementById('negotiatedPriceInput').value) || 0;
         const extra = parseFloat(document.getElementById('extraFeeInput').value) || 0;
         const ins = parseFloat(document.getElementById('insuranceFeeInput').value) || 0;
-        const total = nego + extra + ins;
+        const subtotal = nego + extra + ins;
+        const autoInv = document.getElementById('autoCreateInvoiceChk') && document.getElementById('autoCreateInvoiceChk').checked;
+        const ppn = (autoInv && document.getElementById('includePpnChk') && document.getElementById('includePpnChk').checked) ? Math.round(subtotal * 0.11) : 0;
+        const total = subtotal + ppn;
 
-        document.getElementById('previewGrandTotal').innerText = 'Rp ' + total.toLocaleString('id-ID');
+        document.getElementById('previewGrandTotal').innerText = 'Rp ' + total.toLocaleString('id-ID') + (ppn > 0 ? ' (incl. PPN)' : '');
+    }
+
+    function toggleInvoiceOptions(enabled) {
+        const dueWrap = document.getElementById('invoiceDueDateWrap');
+        const ppnWrap = document.getElementById('invoicePpnWrap');
+        if (dueWrap) dueWrap.style.opacity = enabled ? '1' : '0.4';
+        if (ppnWrap) ppnWrap.style.opacity = enabled ? '1' : '0.4';
+        recalculateBulky();
     }
 
     document.addEventListener('DOMContentLoaded', function() {

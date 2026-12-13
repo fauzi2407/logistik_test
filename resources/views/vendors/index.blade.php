@@ -10,17 +10,35 @@
             <h2 class="text-xl font-extrabold text-slate-900 tracking-tight">Master Vendor / Supplier</h2>
             <p class="text-xs text-slate-500 mt-0.5">Pengelolaan data supplier penyedia perlengkapan logistik, sparepart fleet, & peralatan gudang.</p>
         </div>
-        <button onclick="document.getElementById('addVendorModal').classList.remove('hidden')" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md transition">
-            <i class="fa-solid fa-plus mr-1.5"></i> Tambah Vendor Supplier
-        </button>
+        <div class="flex flex-wrap items-center gap-2">
+            @include('partials.export_buttons')
+            <button onclick="document.getElementById('addVendorModal').classList.remove('hidden')" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md transition">
+                <i class="fa-solid fa-plus mr-1.5"></i> Tambah Vendor Supplier
+            </button>
+        </div>
     </div>
 
     <!-- Search Bar -->
-    <form action="{{ route('vendors.index') }}" method="GET" class="p-4 bg-white rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between gap-3 text-xs font-bold">
-        <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari nama vendor, kode, no hp, contact person..." class="px-3.5 py-2 rounded-xl border border-slate-300 w-full max-w-md">
-        <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 text-white font-bold hover:bg-slate-800 transition">
-            <i class="fa-solid fa-magnifying-glass mr-1"></i> Cari Vendor
-        </button>
+    <form action="{{ route('vendors.index') }}" method="GET" class="p-4 bg-white rounded-2xl border border-slate-200/80 shadow-sm flex flex-wrap items-center justify-between gap-3 text-xs font-bold">
+        <div class="flex flex-wrap items-center gap-2 flex-1">
+            <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari nama vendor, kode, no hp, email, contact person..." class="px-3.5 py-2 rounded-xl border border-slate-300 flex-1 min-w-[220px]">
+            <select name="status" onchange="this.form.submit()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                <option value="">Semua Status</option>
+                <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>Aktif</option>
+                <option value="inactive" {{ request('status') === 'inactive' ? 'selected' : '' }}>Non-Aktif</option>
+            </select>
+            @include('partials.per_page_select', ['default' => 15])
+        </div>
+        <div class="flex items-center gap-2">
+            <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 text-white font-bold hover:bg-slate-800 transition">
+                <i class="fa-solid fa-magnifying-glass mr-1"></i> Filter
+            </button>
+            @if(request('search') || request('status'))
+                <a href="{{ route('vendors.index') }}" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold transition" title="Reset Filter">
+                    <i class="fa-solid fa-rotate-left"></i>
+                </a>
+            @endif
+        </div>
     </form>
 
     <!-- Table -->

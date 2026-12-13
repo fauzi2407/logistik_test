@@ -13,6 +13,7 @@ use App\Models\Shipment;
 use App\Models\ShipmentTrackingLog;
 use App\Models\Tariff;
 use App\Models\Vehicle;
+use App\Support\TableExporter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -33,12 +34,13 @@ class ShipmentController extends Controller
         $status = $request->input('status');
         $serviceType = $request->input('service_type');
         $courierId = $request->input('courier_id');
+        $perPage = TableExporter::perPage($request, 15);
         $loggedInCustomer = $this->getLoggedInCustomer();
         $loggedInCourier = Auth::user() && Auth::user()->role === 'courier'
             ? Courier::resolveForUser(Auth::user())
             : null;
 
-        $query = Shipment::with(['customer', 'courier', 'originHub', 'destinationHub', 'latestLog'])
+        $query = Shipment::with(['customer', 'courier', 'originHub', 'destinationHub', 'deliveryOrder', 'latestLog'])
             ->when($loggedInCustomer, function ($q) use ($loggedInCustomer) {
                 $q->where('customer_id', $loggedInCustomer->id);
             })
@@ -63,6 +65,47 @@ class ShipmentController extends Controller
                 $q->where('courier_id', $courierId);
             });
 
+        $exportFormat = $request->input('export');
+        if ($exportFormat && in_array(strtolower(trim((string) $exportFormat)), ['excel', 'pdf'], true)) {
+            $rows = [];
+            foreach ((clone $query)->latest()->get() as $idx => $s) {
+                $rows[] = [
+                    $idx + 1,
+                    $s->tracking_number,
+                    $s->deliveryOrder ? $s->deliveryOrder->do_number : '-',
+                    $s->created_at ? $s->created_at->format('d/m/Y') : '-',
+                    $s->sender_name,
+                    $s->sender_city,
+                    $s->recipient_name,
+                    $s->recipient_city,
+                    $s->service_type,
+                    number_format((float) $s->weight_kg, 1, ',', '.') . ' kg',
+                    'Rp ' . number_format((float) $s->total_amount, 0, ',', '.'),
+                    trim(($s->payment_method ?? '-') . ' / ' . ($s->payment_status ?? 'Pending')),
+                    $s->courier ? $s->courier->name : '-',
+                    strtoupper(str_replace('_', ' ', (string) $s->status)),
+                ];
+            }
+
+            $selectedCourierName = $courierId ? (Courier::find($courierId)?->name) : null;
+            if ($export = TableExporter::handle(
+                $exportFormat,
+                'Daftar Resi Pengiriman (AWB)',
+                ['No', 'No. Resi AWB', 'No. DO', 'Tanggal', 'Pengirim', 'Kota Asal', 'Penerima', 'Kota Tujuan', 'Layanan', 'Berat', 'Total Biaya', 'Pembayaran', 'Kurir', 'Status'],
+                $rows,
+                'resi_pengiriman',
+                [
+                    'Pencarian' => $search,
+                    'Layanan' => $serviceType,
+                    'Status' => $status ? strtoupper(str_replace('_', ' ', $status)) : null,
+                    'Kurir' => $selectedCourierName,
+                ],
+                'landscape'
+            )) {
+                return $export;
+            }
+        }
+
         // Quick KPI Stats scoped to role
         $baseStatsQuery = Shipment::query()
             ->when($loggedInCustomer, fn($q) => $q->where('customer_id', $loggedInCustomer->id))
@@ -73,7 +116,7 @@ class ShipmentController extends Controller
         $statDelivered = (clone $baseStatsQuery)->where('status', 'delivered')->count();
         $statPending = (clone $baseStatsQuery)->where('status', 'pending')->count();
 
-        $shipments = $query->latest()->paginate(15)->withQueryString();
+        $shipments = $query->latest()->paginate($perPage)->withQueryString();
 
         $couriers = Courier::orderBy('name')->get();
         $availableServiceTypes = ['Regular', 'Express', 'SameDay', 'Bulky'];

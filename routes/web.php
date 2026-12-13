@@ -98,6 +98,8 @@ Route::middleware(['auth'])->group(function () {
 
     // Pengiriman Bulky (Barang Besar & Harga Nego / Non-Pricelist)
     Route::get('/bulky-shipments/{id}/print', [BulkyShipmentController::class, 'print'])->name('bulky-shipments.print');
+    Route::post('/bulky-shipments/{id}/generate-do', [BulkyShipmentController::class, 'generateDeliveryOrder'])->name('bulky-shipments.generate-do');
+    Route::post('/bulky-shipments/{id}/generate-invoice', [BulkyShipmentController::class, 'generateInvoice'])->name('bulky-shipments.generate-invoice');
     Route::resource('bulky-shipments', BulkyShipmentController::class);
 
     // Penugasan Kurir & Manifes

@@ -10,35 +10,49 @@
             <h2 class="text-xl font-extrabold text-slate-900 tracking-tight">Buku Besar (General Ledger)</h2>
             <p class="text-xs text-slate-500 mt-0.5">Rincian mutasi transaksi per akun COA & perhitungan saldo berjalan (running balance).</p>
         </div>
+        <div class="flex flex-wrap items-center gap-2">
+            @include('partials.export_buttons')
+        </div>
     </div>
 
     <!-- Filter Form -->
-    <form action="{{ route('accounting.ledger.index') }}" method="GET" class="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-sm grid grid-cols-1 md:grid-cols-4 gap-4 text-xs font-bold items-end">
-        <div>
-            <label class="block text-slate-700 mb-1">Pilih Akun COA *</label>
-            <select name="chart_of_account_id" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold text-slate-800">
-                @foreach($accounts as $acc)
-                    <option value="{{ $acc->id }}" {{ $selectedAccount && $selectedAccount->id == $acc->id ? 'selected' : '' }}>
-                        {{ $acc->account_code }} - {{ $acc->account_name }} ({{ $acc->normal_balance }})
-                    </option>
-                @endforeach
-            </select>
+    <form action="{{ route('accounting.ledger.index') }}" method="GET" class="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-sm space-y-3 text-xs font-bold">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+            <div class="md:col-span-2">
+                <label class="block text-slate-700 mb-1">Pilih Akun COA *</label>
+                <select name="chart_of_account_id" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold text-slate-800">
+                    @foreach($accounts as $acc)
+                        <option value="{{ $acc->id }}" {{ $selectedAccount && $selectedAccount->id == $acc->id ? 'selected' : '' }}>
+                            {{ $acc->account_code }} - {{ $acc->account_name }} ({{ $acc->normal_balance }})
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-slate-700 mb-1">Tanggal Mulai</label>
+                <input type="date" name="start_date" value="{{ $startDate }}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-slate-800">
+            </div>
+
+            <div>
+                <label class="block text-slate-700 mb-1">Tanggal Akhir</label>
+                <input type="date" name="end_date" value="{{ $endDate }}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-slate-800">
+            </div>
         </div>
 
-        <div>
-            <label class="block text-slate-700 mb-1">Tanggal Mulai</label>
-            <input type="date" name="start_date" value="{{ $startDate }}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-slate-800">
-        </div>
-
-        <div>
-            <label class="block text-slate-700 mb-1">Tanggal Akhir</label>
-            <input type="date" name="end_date" value="{{ $endDate }}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-slate-800">
-        </div>
-
-        <div>
-            <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold shadow-md transition">
-                <i class="fa-solid fa-filter mr-1.5"></i> Tampilkan Buku Besar
-            </button>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+            <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari No. Jurnal / Referensi / Keterangan transaksi..." class="px-3 py-2 rounded-xl border border-slate-300 text-slate-800 w-full sm:w-80">
+            <div class="flex flex-wrap items-center gap-2">
+                @include('partials.per_page_select', ['default' => 15])
+                <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold shadow-md transition">
+                    <i class="fa-solid fa-filter mr-1.5"></i> Tampilkan Buku Besar
+                </button>
+                @if(request()->filled('search') || request()->filled('start_date') || request()->filled('end_date'))
+                    <a href="{{ route('accounting.ledger.index', ['chart_of_account_id' => $selectedAccount ? $selectedAccount->id : null]) }}" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold transition">
+                        Reset
+                    </a>
+                @endif
+            </div>
         </div>
     </form>
 
@@ -77,36 +91,23 @@
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100 font-medium">
-                        <!-- Row Saldo Awal -->
-                        <tr class="bg-slate-50/50 italic font-semibold">
-                            <td class="p-3 text-slate-500">{{ date('d M Y', strtotime($startDate)) }}</td>
-                            <td class="p-3 font-mono text-slate-400">-</td>
-                            <td class="p-3 text-slate-400">-</td>
-                            <td class="p-3 text-slate-700 font-bold">SALDO AWAL PERIODE {{ date('d/m/Y', strtotime($startDate)) }}</td>
-                            <td class="p-3 text-right font-mono text-slate-400">-</td>
-                            <td class="p-3 text-right font-mono text-slate-400">-</td>
-                            <td class="p-3 text-right font-mono font-black text-indigo-700">Rp {{ number_format($openingBalance, 0, ',', '.') }}</td>
-                        </tr>
-
-                        @php
-                            $runningBalance = $openingBalance;
-                            $totalDebitMutasi = 0;
-                            $totalCreditMutasi = 0;
-                        @endphp
+                        @if($ledgerEntries->currentPage() === 1)
+                            <!-- Row Saldo Awal -->
+                            <tr class="bg-slate-50/50 italic font-semibold">
+                                <td class="p-3 text-slate-500">{{ date('d M Y', strtotime($startDate)) }}</td>
+                                <td class="p-3 font-mono text-slate-400">-</td>
+                                <td class="p-3 text-slate-400">-</td>
+                                <td class="p-3 text-slate-700 font-bold">SALDO AWAL PERIODE {{ date('d/m/Y', strtotime($startDate)) }}</td>
+                                <td class="p-3 text-right font-mono text-slate-400">-</td>
+                                <td class="p-3 text-right font-mono text-slate-400">-</td>
+                                <td class="p-3 text-right font-mono font-black text-indigo-700">Rp {{ number_format($openingBalance, 0, ',', '.') }}</td>
+                            </tr>
+                        @endif
 
                         @forelse($ledgerEntries as $item)
                             @php
                                 $deb = $item->debit_amount;
                                 $cred = $item->credit_amount;
-
-                                $totalDebitMutasi += $deb;
-                                $totalCreditMutasi += $cred;
-
-                                if ($selectedAccount->normal_balance === 'Debit') {
-                                    $runningBalance += ($deb - $cred);
-                                } else {
-                                    $runningBalance += ($cred - $deb);
-                                }
                             @endphp
                             <tr class="hover:bg-slate-50/80 transition">
                                 <td class="p-3 text-slate-700 font-semibold">{{ $item->journalEntry->entry_date->format('d M Y') }}</td>
@@ -124,7 +125,7 @@
                                     {{ $cred > 0 ? number_format($cred, 0, ',', '.') : '-' }}
                                 </td>
                                 <td class="p-3 text-right font-mono font-extrabold text-indigo-700">
-                                    Rp {{ number_format($runningBalance, 0, ',', '.') }}
+                                    Rp {{ number_format($item->running_balance, 0, ',', '.') }}
                                 </td>
                             </tr>
                         @empty
@@ -135,14 +136,20 @@
                     </tbody>
                     <tfoot class="bg-slate-100 font-black text-xs border-t-2 border-slate-300">
                         <tr>
-                            <td colspan="4" class="p-3 text-right uppercase">TOTAL MUTASI PERIODE INI:</td>
+                            <td colspan="4" class="p-3 text-right uppercase">TOTAL MUTASI PERIODE INI ({{ number_format($ledgerEntries->total(), 0, ',', '.') }} Transaksi):</td>
                             <td class="p-3 text-right text-indigo-700 font-mono">Rp {{ number_format($totalDebitMutasi, 0, ',', '.') }}</td>
                             <td class="p-3 text-right text-emerald-700 font-mono">Rp {{ number_format($totalCreditMutasi, 0, ',', '.') }}</td>
-                            <td class="p-3 text-right text-indigo-900 font-mono text-sm">Rp {{ number_format($runningBalance, 0, ',', '.') }}</td>
+                            <td class="p-3 text-right text-indigo-900 font-mono text-sm">Rp {{ number_format($closingBalance, 0, ',', '.') }}</td>
                         </tr>
                     </tfoot>
                 </table>
             </div>
+
+            @if($ledgerEntries->hasPages())
+                <div class="p-4 border-t border-slate-100">
+                    {{ $ledgerEntries->links() }}
+                </div>
+            @endif
         </div>
     @endif
 </div>

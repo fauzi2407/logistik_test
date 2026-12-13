@@ -72,6 +72,99 @@
         </div>
     </div>
 
+    <!-- Dokumen B2B: Surat Jalan (DO/SJ) & Invoice Penagihan -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Surat Jalan (DO/SJ) Card -->
+        <div class="bg-white p-5 rounded-2xl border border-indigo-200 shadow-sm flex flex-col justify-between gap-3">
+            <div class="flex items-start justify-between gap-2">
+                <div>
+                    <div class="text-[10px] font-black text-indigo-600 uppercase tracking-wider flex items-center gap-1">
+                        <i class="fa-solid fa-file-contract"></i> Surat Jalan B2B (DO / SJ)
+                    </div>
+                    @if($shipment->deliveryOrder)
+                        <div class="text-base font-black font-mono text-slate-900 mt-1">{{ $shipment->deliveryOrder->do_number }}</div>
+                        <div class="text-[11px] text-slate-500 mt-0.5">
+                            Tgl SJ: {{ $shipment->deliveryOrder->order_date ? $shipment->deliveryOrder->order_date->format('d M Y') : '-' }}
+                            @if($shipment->deliveryOrder->items->first() && $shipment->deliveryOrder->items->first()->account_ref)
+                                • Ref PO: <strong class="font-mono text-slate-700">{{ $shipment->deliveryOrder->items->first()->account_ref }}</strong>
+                            @endif
+                        </div>
+                    @else
+                        <div class="text-sm font-bold text-amber-700 mt-1">Belum memiliki Surat Jalan (SJ)</div>
+                        <p class="text-[11px] text-slate-500 mt-0.5">Klik tombol di bawah untuk menerbitkan SJ B2B resmi.</p>
+                    @endif
+                </div>
+                @if($shipment->deliveryOrder)
+                    {!! $shipment->deliveryOrder->status_badge !!}
+                @endif
+            </div>
+            <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
+                @if($shipment->deliveryOrder)
+                    <a href="{{ route('delivery-orders.show', $shipment->deliveryOrder->id) }}" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs transition">
+                        <i class="fa-solid fa-eye mr-1"></i> Lihat Detail SJ
+                    </a>
+                    <a href="{{ route('delivery-orders.print', $shipment->deliveryOrder->id) }}" target="_blank" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition">
+                        <i class="fa-solid fa-print mr-1"></i> Cetak Surat Jalan (SJ)
+                    </a>
+                @elseif(Auth::user()->role !== 'customer')
+                    <form action="{{ route('bulky-shipments.generate-do', $shipment->id) }}" method="POST">
+                        @csrf
+                        <button type="submit" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs transition">
+                            <i class="fa-solid fa-bolt mr-1"></i> Terbitkan Surat Jalan (SJ)
+                        </button>
+                    </form>
+                @endif
+            </div>
+        </div>
+
+        <!-- Invoice B2B Card -->
+        @php $bulkyInvoice = $shipment->deliveryOrder ? $shipment->deliveryOrder->invoice : null; @endphp
+        <div class="bg-white p-5 rounded-2xl border border-emerald-200 shadow-sm flex flex-col justify-between gap-3">
+            <div class="flex items-start justify-between gap-2">
+                <div>
+                    <div class="text-[10px] font-black text-emerald-700 uppercase tracking-wider flex items-center gap-1">
+                        <i class="fa-solid fa-file-invoice-dollar"></i> Invoice Penagihan B2B
+                    </div>
+                    @if($bulkyInvoice)
+                        <div class="text-base font-black font-mono text-slate-900 mt-1">{{ $bulkyInvoice->invoice_number }}</div>
+                        <div class="text-[11px] text-slate-500 mt-0.5">
+                            Tagihan: <strong class="text-emerald-700">Rp {{ number_format($bulkyInvoice->total_amount, 0, ',', '.') }}</strong> •
+                            Jatuh Tempo: <strong class="text-rose-600">{{ $bulkyInvoice->due_date->format('d M Y') }}</strong>
+                        </div>
+                    @else
+                        <div class="text-sm font-bold text-amber-700 mt-1">Invoice B2B Belum Diterbitkan</div>
+                        <p class="text-[11px] text-slate-500 mt-0.5">Terbitkan invoice resmi berbasis kesepakatan harga nego.</p>
+                    @endif
+                </div>
+                @if($bulkyInvoice)
+                    {!! $bulkyInvoice->status_badge !!}
+                @endif
+            </div>
+            <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
+                @if($bulkyInvoice)
+                    <a href="{{ route('invoices.show', $bulkyInvoice->id) }}" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-xs transition">
+                        <i class="fa-solid fa-eye mr-1"></i> Lihat & Update Pembayaran
+                    </a>
+                    <a href="{{ route('invoices.print', $bulkyInvoice->id) }}" target="_blank" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition">
+                        <i class="fa-solid fa-print mr-1"></i> Cetak Invoice
+                    </a>
+                @elseif(Auth::user()->role !== 'customer')
+                    <form action="{{ route('bulky-shipments.generate-invoice', $shipment->id) }}" method="POST" class="inline">
+                        @csrf
+                        <button type="submit" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition">
+                            <i class="fa-solid fa-bolt mr-1"></i> Terbitkan Invoice Cepat
+                        </button>
+                    </form>
+                    @if($shipment->deliveryOrder)
+                        <a href="{{ route('invoices.create', ['do_id' => $shipment->deliveryOrder->id]) }}" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">
+                            <i class="fa-solid fa-sliders mr-1"></i> Custom Invoice (PPN/Diskon)
+                        </a>
+                    @endif
+                @endif
+            </div>
+        </div>
+    </div>
+
     <!-- Spesifikasi Barang & Rincian Harga Nego -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
         <!-- Dimensi & Berat -->

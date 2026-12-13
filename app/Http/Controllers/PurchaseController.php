@@ -8,6 +8,7 @@ use App\Models\JournalEntryItem;
 use App\Models\Purchase;
 use App\Models\PurchaseItem;
 use App\Models\Vendor;
+use App\Support\TableExporter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -18,26 +19,85 @@ class PurchaseController extends Controller
     {
         $startDate = $request->input('start_date', date('Y-m-01'));
         $endDate = $request->input('end_date', date('Y-m-t'));
+        $status = $request->input('status');
+        $paymentStatus = $request->input('payment_status');
+        $vendorId = $request->input('vendor_id');
+        $search = $request->input('search');
+        $perPage = TableExporter::perPage($request, 15);
 
         $query = Purchase::with(['vendor', 'createdUser'])
             ->whereBetween('purchase_date', [$startDate, $endDate]);
 
-        if ($request->filled('vendor_id')) {
-            $query->where('vendor_id', $request->input('vendor_id'));
+        if ($vendorId) {
+            $query->where('vendor_id', $vendorId);
         }
 
-        if ($request->filled('search')) {
-            $search = $request->input('search');
+        if ($status) {
+            $query->where('status', $status);
+        }
+
+        if ($paymentStatus) {
+            $query->where('payment_status', $paymentStatus);
+        }
+
+        if ($search) {
             $query->where(function ($q) use ($search) {
                 $q->where('purchase_number', 'like', "%{$search}%")
-                  ->orWhere('notes', 'like', "%{$search}%");
+                  ->orWhere('notes', 'like', "%{$search}%")
+                  ->orWhereHas('vendor', function ($vq) use ($search) {
+                      $vq->where('name', 'like', "%{$search}%")
+                         ->orWhere('vendor_code', 'like', "%{$search}%");
+                  });
             });
         }
 
-        $purchases = $query->latest('purchase_date')->latest('id')->paginate(15);
+        $query->latest('purchase_date')->latest('id');
+
+        $exportFormat = $request->input('export');
+        if ($exportFormat && in_array(strtolower(trim((string) $exportFormat)), ['excel', 'pdf'], true)) {
+            $rows = [];
+            foreach ((clone $query)->get() as $idx => $p) {
+                $rows[] = [
+                    $idx + 1,
+                    $p->purchase_number,
+                    $p->purchase_date ? $p->purchase_date->format('d/m/Y') : '-',
+                    $p->vendor->vendor_code ?? '-',
+                    $p->vendor->name ?? '-',
+                    'Rp ' . number_format((float) $p->subtotal, 0, ',', '.'),
+                    'Rp ' . number_format((float) $p->discount_amount, 0, ',', '.'),
+                    'Rp ' . number_format((float) $p->tax_amount, 0, ',', '.'),
+                    'Rp ' . number_format((float) $p->total_amount, 0, ',', '.'),
+                    strtoupper((string) $p->status),
+                    strtoupper((string) $p->payment_status),
+                    $p->payment_method ?? '-',
+                    $p->notes ?? '-',
+                ];
+            }
+
+            $selectedVendorName = $vendorId ? (Vendor::find($vendorId)?->name) : null;
+            if ($export = TableExporter::handle(
+                $exportFormat,
+                'Daftar Pembelian Barang (Purchase Orders)',
+                ['No', 'No. PO', 'Tanggal', 'Kode Vendor', 'Nama Vendor', 'Subtotal', 'Diskon', 'Pajak', 'Total Pembelian', 'Status Barang', 'Status Pembayaran', 'Metode Bayar', 'Catatan'],
+                $rows,
+                'purchase_orders',
+                [
+                    'Periode' => date('d/m/Y', strtotime($startDate)) . ' s/d ' . date('d/m/Y', strtotime($endDate)),
+                    'Vendor' => $selectedVendorName,
+                    'Status Barang' => $status ? strtoupper($status) : null,
+                    'Status Pembayaran' => $paymentStatus ? strtoupper($paymentStatus) : null,
+                    'Pencarian' => $search,
+                ],
+                'landscape'
+            )) {
+                return $export;
+            }
+        }
+
+        $purchases = $query->paginate($perPage)->withQueryString();
         $vendors = Vendor::where('status', 'active')->orderBy('name')->get();
 
-        return view('purchases.index', compact('purchases', 'vendors', 'startDate', 'endDate'));
+        return view('purchases.index', compact('purchases', 'vendors', 'startDate', 'endDate', 'status', 'paymentStatus', 'vendorId', 'search'));
     }
 
     public function create()

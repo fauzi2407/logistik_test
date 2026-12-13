@@ -5,23 +5,41 @@
 @section('content')
 <div class="space-y-6">
     <!-- Action Bar -->
-    <div class="p-6 rounded-2xl bg-white border border-slate-200/80 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
-        <div>
-            <h2 class="text-xl font-extrabold text-slate-900 tracking-tight">Daftar Customer / Klien</h2>
-            <p class="text-xs text-slate-500 mt-0.5">Kelola data pelanggan corporate & individual pengirim barang.</p>
+    <div class="p-6 rounded-2xl bg-white border border-slate-200/80 shadow-sm space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+                <h2 class="text-xl font-extrabold text-slate-900 tracking-tight">Daftar Customer / Klien</h2>
+                <p class="text-xs text-slate-500 mt-0.5">Kelola data pelanggan corporate & individual pengirim barang.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                @include('partials.export_buttons')
+                <a href="{{ route('customers.create') }}" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md shadow-indigo-600/30 transition flex-shrink-0">
+                    <i class="fa-solid fa-plus mr-1.5"></i> Tambah Customer
+                </a>
+            </div>
         </div>
-        <div class="flex items-center space-x-3 w-full md:w-auto">
-            <form action="{{ route('customers.index') }}" method="GET" class="flex-1 md:w-64">
-                <div class="relative">
-                    <input type="text" name="search" value="{{ $search }}" placeholder="Cari nama, kode, kota..." 
-                        class="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800 focus:ring-2 focus:ring-indigo-500">
-                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs"></i>
-                </div>
-            </form>
-            <a href="{{ route('customers.create') }}" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md shadow-indigo-600/30 transition flex-shrink-0">
-                <i class="fa-solid fa-plus mr-1.5"></i> Tambah Customer
-            </a>
-        </div>
+
+        <form action="{{ route('customers.index') }}" method="GET" class="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100">
+            <div class="relative flex-1 min-w-[220px]">
+                <input type="text" name="search" value="{{ $search }}" placeholder="Cari nama, kode, perusahaan, HP, kota..."
+                    class="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800 focus:ring-2 focus:ring-indigo-500">
+                <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs"></i>
+            </div>
+            <select name="customer_type" onchange="this.form.submit()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800">
+                <option value="">Semua Tipe</option>
+                <option value="corporate" {{ ($customerType ?? '') === 'corporate' ? 'selected' : '' }}>Corporate</option>
+                <option value="individual" {{ ($customerType ?? '') === 'individual' ? 'selected' : '' }}>Individual</option>
+            </select>
+            @include('partials.per_page_select', ['default' => 15])
+            <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition">
+                <i class="fa-solid fa-filter mr-1"></i> Filter
+            </button>
+            @if($search || ($customerType ?? ''))
+                <a href="{{ route('customers.index') }}" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs transition" title="Reset Filter">
+                    <i class="fa-solid fa-rotate-left"></i>
+                </a>
+            @endif
+        </form>
     </div>
 
     <!-- Customers Table -->

@@ -68,11 +68,13 @@ class Invoice extends Model
             if ($invoice->delivery_order_id) {
                 if ($invoice->status === 'paid') {
                     $invoice->deliveryOrder()->update(['status' => 'completed']);
+                    Shipment::where('delivery_order_id', $invoice->delivery_order_id)->update(['payment_status' => 'Paid']);
                 } elseif (in_array($invoice->status, ['unpaid', 'cancelled'])) {
                     $do = $invoice->deliveryOrder;
                     if ($do && in_array($do->status, ['completed', 'komplit'])) {
                         $do->update(['status' => 'approved']);
                     }
+                    Shipment::where('delivery_order_id', $invoice->delivery_order_id)->update(['payment_status' => 'Pending']);
                 }
             }
         });

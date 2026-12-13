@@ -11,11 +11,12 @@
             <p class="text-xs text-slate-500 mt-0.5">Pengadaan perlengkapan packing resi, sparepart armada kendaraan, & inventaris gudang.</p>
         </div>
 
-        <div class="flex items-center space-x-2">
-            <a href="{{ route('vendors.index') }}" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 font-bold text-xs transition">
+        <div class="flex flex-wrap items-center gap-2">
+            @include('partials.export_buttons')
+            <a href="{{ route('vendors.index') }}" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 font-bold text-xs transition">
                 <i class="fa-solid fa-truck-field mr-1.5"></i> Master Vendor
             </a>
-            <a href="{{ route('purchases.create') }}" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md transition">
+            <a href="{{ route('purchases.create') }}" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md transition">
                 <i class="fa-solid fa-cart-plus mr-1.5"></i> Buat PO Pembelian
             </a>
         </div>
@@ -23,25 +24,48 @@
 
     <!-- Filter Form -->
     <form action="{{ route('purchases.index') }}" method="GET" class="p-4 bg-white rounded-2xl border border-slate-200/80 shadow-sm flex flex-wrap items-center justify-between gap-3 text-xs font-bold">
-        <div class="flex items-center space-x-2">
+        <div class="flex flex-wrap items-center gap-2">
             <span class="text-slate-500">Rentang Tanggal:</span>
-            <input type="date" name="start_date" value="{{ $startDate }}" class="px-3 py-1.5 rounded-xl border border-slate-300">
+            <input type="date" name="start_date" value="{{ $startDate }}" class="px-3 py-2 rounded-xl border border-slate-300">
             <span class="text-slate-400">s/d</span>
-            <input type="date" name="end_date" value="{{ $endDate }}" class="px-3 py-1.5 rounded-xl border border-slate-300">
+            <input type="date" name="end_date" value="{{ $endDate }}" class="px-3 py-2 rounded-xl border border-slate-300">
         </div>
 
-        <div class="flex items-center space-x-2">
-            <select name="vendor_id" class="px-3 py-1.5 rounded-xl border border-slate-300">
+        <div class="flex flex-wrap items-center gap-2">
+            <select name="vendor_id" class="px-3 py-2 rounded-xl border border-slate-300 bg-white">
                 <option value="">-- Semua Vendor --</option>
                 @foreach($vendors as $v)
                     <option value="{{ $v->id }}" {{ request('vendor_id') == $v->id ? 'selected' : '' }}>{{ $v->name }}</option>
                 @endforeach
             </select>
 
-            <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari No. PO / Catatan..." class="px-3 py-1.5 rounded-xl border border-slate-300 w-52">
-            <button type="submit" class="px-4 py-1.5 rounded-xl bg-slate-900 text-white font-bold hover:bg-slate-800 transition">
+            <select name="status" class="px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                <option value="">-- Semua Status --</option>
+                <option value="draft" {{ request('status') == 'draft' ? 'selected' : '' }}>Draft</option>
+                <option value="ordered" {{ request('status') == 'ordered' ? 'selected' : '' }}>Ordered</option>
+                <option value="received" {{ request('status') == 'received' ? 'selected' : '' }}>Received</option>
+                <option value="cancelled" {{ request('status') == 'cancelled' ? 'selected' : '' }}>Cancelled</option>
+            </select>
+
+            <select name="payment_status" class="px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                <option value="">-- Pembayaran --</option>
+                <option value="unpaid" {{ request('payment_status') == 'unpaid' ? 'selected' : '' }}>Unpaid</option>
+                <option value="partial" {{ request('payment_status') == 'partial' ? 'selected' : '' }}>Partial</option>
+                <option value="paid" {{ request('payment_status') == 'paid' ? 'selected' : '' }}>Paid</option>
+            </select>
+
+            <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari No. PO / Vendor / Catatan..." class="px-3 py-2 rounded-xl border border-slate-300 w-48">
+
+            @include('partials.per_page_select', ['default' => 15])
+
+            <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 text-white font-bold hover:bg-slate-800 transition">
                 <i class="fa-solid fa-magnifying-glass mr-1"></i> Filter
             </button>
+            @if(request('search') || request('vendor_id') || request('status') || request('payment_status'))
+                <a href="{{ route('purchases.index') }}" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold transition" title="Reset Filter">
+                    <i class="fa-solid fa-rotate-left"></i>
+                </a>
+            @endif
         </div>
     </form>
 

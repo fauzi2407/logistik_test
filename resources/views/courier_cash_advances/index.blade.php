@@ -21,10 +21,13 @@
             <p class="text-xs text-slate-500">Kelola permohonan kasbon, persetujuan (approve/reject), dan integrasi pemotongan slip gaji kurir</p>
         </div>
 
-        <button onclick="openModal('createAdminKasbonModal')" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-md hover:shadow-lg transition flex items-center justify-center gap-2">
-            <i class="fa-solid fa-plus text-amber-400"></i>
-            <span>Tambah Kasbon Manual</span>
-        </button>
+        <div class="flex flex-wrap items-center gap-2">
+            @include('partials.export_buttons')
+            <button onclick="openModal('createAdminKasbonModal')" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-md hover:shadow-lg transition flex items-center justify-center gap-2">
+                <i class="fa-solid fa-plus text-amber-400"></i>
+                <span>Tambah Kasbon Manual</span>
+            </button>
+        </div>
     </div>
 
     <!-- Stats Overview Cards -->
@@ -123,6 +126,7 @@
 
             <!-- Action Filter Buttons -->
             <div class="flex items-end gap-2">
+                @include('partials.per_page_select', ['default' => 15])
                 <button type="submit" class="flex-1 py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow transition flex items-center justify-center gap-1.5">
                     <i class="fa-solid fa-filter"></i> Filter
                 </button>
